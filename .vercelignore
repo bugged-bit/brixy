@@ -1,0 +1,7 @@
+NVIDIA_API_KEY.txt
+node_modules
+dist
+coverage
+playwright-report
+test-results
+*.log

@@ -1,0 +1,19 @@
+{
+  "name": "Fogdeck with BRIXY",
+  "short_name": "Fogdeck",
+  "description": "A local-first browser desktop with BRIXY, its resident assistant.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#090c0d",
+  "theme_color": "#171a1c",
+  "icons": [
+    {
+      "src": "/fogdeck-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

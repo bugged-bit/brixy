@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.vercel/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+NVIDIA_API_KEY.txt
+.DS_Store
+Thumbs.db

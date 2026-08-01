@@ -1,0 +1,2 @@
+# Local development only. Copy this file to NVIDIA_API_KEY.txt and replace the value.
+nvapi-your-key-here
