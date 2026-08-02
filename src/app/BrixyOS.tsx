@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { BrixyMark } from '../components/BrixyMark'
 import { FogdeckMark } from '../components/FogdeckMark'
 import { BrixyAssistant } from '../features/assistant/BrixyAssistant'
 import { Desktop } from '../features/desktop/Desktop'
@@ -8,26 +9,32 @@ import { Notifications } from '../features/notifications/Notifications'
 import { WindowManager } from '../features/windows/WindowManager'
 import { scheduleSave } from '../core/runtime'
 import { enterFullscreen } from '../core/fullscreen'
-import { useFilesStore } from '../core/stores/files'
 import { useSystemStore } from '../core/stores/system'
 import { useWindowsStore } from '../core/stores/windows'
 
 function BootScreen({ onFinish }: { onFinish: () => void }) {
   const reducedMotion = useSystemStore((state) => state.preferences.reducedMotion)
   const bootedBefore = useSystemStore((state) => state.bootedBefore)
-  const nodeCount = useFilesStore((state) => Object.keys(state.nodes).length)
   const [ready, setReady] = useState(false)
+  const [canSkip, setCanSkip] = useState(bootedBefore)
 
   useEffect(() => {
     if (reducedMotion) {
       onFinish()
       return
     }
-    const readyTimer = globalThis.setTimeout(() => setReady(true), bootedBefore ? 6100 : 7400)
-    const finishTimer = globalThis.setTimeout(onFinish, bootedBefore ? 7300 : 9000)
+    const skipTimer = globalThis.setTimeout(() => setCanSkip(true), bootedBefore ? 180 : 900)
+    const readyTimer = globalThis.setTimeout(() => setReady(true), bootedBefore ? 1_250 : 4_000)
+    const finishTimer = globalThis.setTimeout(onFinish, bootedBefore ? 2_200 : 5_200)
+    const skipWithKeyboard = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape' || event.key === 'Enter') onFinish()
+    }
+    globalThis.addEventListener('keydown', skipWithKeyboard)
     return () => {
+      globalThis.clearTimeout(skipTimer)
       globalThis.clearTimeout(readyTimer)
       globalThis.clearTimeout(finishTimer)
+      globalThis.removeEventListener('keydown', skipWithKeyboard)
     }
   }, [bootedBefore, onFinish, reducedMotion])
 
@@ -37,32 +44,28 @@ function BootScreen({ onFinish }: { onFinish: () => void }) {
       role="dialog"
       aria-label="Fogdeck startup"
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.015 }}
-      transition={{ duration: reducedMotion ? 0 : 0.78, ease: [0.22, 0.8, 0.2, 1] }}
+      exit={{ opacity: 0, scale: 1.025 }}
+      transition={{ duration: reducedMotion ? 0 : 0.62, ease: [0.22, 0.8, 0.2, 1] }}
     >
-      <span className="boot-grid" aria-hidden="true" />
       <span className="boot-header">
-        <span>FOGDECK</span>
-        <span>LOCAL STARTUP</span>
+        <span>FOGDECK</span><span>LOCAL DESKTOP</span>
       </span>
       <span className="boot-stage">
-        <motion.span className="boot-emblem" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.18, type: 'spring', stiffness: 210, damping: 25 }}>
-          <span className="boot-mark"><FogdeckMark animated decorative size={144} /></span>
+        <motion.span className="boot-emblem" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12, type: 'spring', stiffness: 210, damping: 25 }}>
+          <span className="boot-mark"><FogdeckMark animated decorative size={112} /></span>
         </motion.span>
-        <motion.span className="boot-copy" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, duration: 0.5 }}>
+        <motion.span className="boot-copy" initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.38, duration: 0.42 }}>
           <strong>FOGDECK</strong>
-          <span>LOCAL SYSTEM CONSOLE</span>
+          <span>{bootedBefore ? 'WELCOME BACK' : 'A LOCAL DESKTOP'}</span>
         </motion.span>
-        <span className="boot-checks" aria-live="polite">
-          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }}><b>MEMORY</b><i>OK</i></motion.span>
-          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.8 }}><b>INDEX</b><i>{String(nodeCount).padStart(3, '0')} NODES</i></motion.span>
-          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 4.2 }}><b>BRIXY</b><i>STANDBY</i></motion.span>
-        </span>
-        <span className="boot-progress" aria-hidden="true">{Array.from({ length: 12 }, (_, index) => <i key={index} style={{ '--boot-index': index } as CSSProperties} />)}</span>
+        <span className="boot-progress" aria-hidden="true"><motion.i initial={{ scaleX: 0 }} animate={{ scaleX: ready ? 1 : 0.82 }} transition={{ duration: bootedBefore ? 1.2 : 4, ease: [0.22, 0.8, 0.2, 1] }} /></span>
+        <motion.span className="boot-resident" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: bootedBefore ? 0.55 : 2.5, type: 'spring', stiffness: 260, damping: 23 }}>
+          <BrixyMark state="booting" decorative size={58} /><span><strong>BRIXY</strong><small>{ready ? 'READY TO ROAM' : 'WAKING UP'}</small></span>
+        </motion.span>
       </span>
       <span className="boot-footer">
-        <span>{ready ? 'SYSTEM READY' : <>MOUNTING LOCAL STORAGE<span className="blink">_</span></>}</span>
-        <span>{ready ? 'ENTERING FOGDECK' : 'PLEASE WAIT'}</span>
+        <span>{ready ? 'YOUR DESKTOP IS READY' : 'RESTORING YOUR LOCAL DESKTOP'}</span>
+        <button type="button" disabled={!canSkip} onClick={onFinish}>{canSkip ? 'SKIP STARTUP' : 'STARTING'}</button>
       </span>
     </motion.div>
   )
@@ -73,8 +76,11 @@ function PowerGate({ onPower }: { onPower: () => Promise<void> }) {
 
   return (
     <motion.main className="power-gate" aria-label="Fogdeck power screen" exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-      <span className="power-mark"><FogdeckMark decorative size={72} /></span>
-      <span className="power-name">FOGDECK</span>
+      <span className="power-identity">
+        <span className="power-mark"><FogdeckMark decorative size={62} /></span>
+        <span className="power-name"><small>FOGDECK DESKTOP</small><strong>BRIXY</strong><small>READY TO MOVE IN</small></span>
+        <BrixyMark state="idle" decorative size={72} />
+      </span>
       <button
         type="button"
         disabled={starting}
@@ -83,7 +89,7 @@ function PowerGate({ onPower }: { onPower: () => Promise<void> }) {
           void onPower()
         }}
       >{starting ? 'STARTING…' : 'POWER ON'}</button>
-      <small>Fullscreen when available · continues windowed if blocked</small>
+      <small>Fullscreen when available · Escape always gets you out</small>
     </motion.main>
   )
 }

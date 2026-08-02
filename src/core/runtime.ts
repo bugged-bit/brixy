@@ -17,6 +17,7 @@ import type {
   AppId,
   AssistantMemory,
   AssistantProposal,
+  FirstRunStage,
   Result,
   VfsNode,
   WindowRecord,
@@ -79,6 +80,10 @@ export function undoLast(): Result<string> {
     .filter((notification) => notification.body.includes('Undo remains available'))
     .forEach((notification) => system.dismissNotification(notification.id))
   system.setAssistant('success', `Undid ${entry.label.toLowerCase()}.`)
+  if (system.firstRun.stage === 'undo') {
+    system.setFirstRun({ stage: 'workspace' })
+    system.setAssistant('observing', 'Clean again. What should this desk help you do next?')
+  }
   system.notify('Undo complete', `${entry.label} was reverted.`)
   scheduleSave()
   return { ok: true, value: entry.label }
@@ -100,6 +105,7 @@ export function currentSnapshot(): WorldSnapshotV1 {
     events: system.events,
     discoveries: system.discoveries,
     bootedBefore: system.bootedBefore,
+    firstRun: system.firstRun,
   }
 }
 
@@ -123,6 +129,7 @@ export function bootstrapWorld(): { recovered: boolean } {
     events: snapshot.events,
     discoveries: snapshot.discoveries,
     bootedBefore: snapshot.bootedBefore,
+    firstRun: snapshot.firstRun,
   })
   if (recovered) {
     useSystemStore.getState().notify(
@@ -271,6 +278,41 @@ export function openApp(appId: AppId, context?: WindowRecord['context']): Window
   return (result.ok ? result.value : undefined) as WindowRecord
 }
 
+export function closeWindow(windowId: string): void {
+  dispatchWorldAction({ type: 'app.close', windowId })
+}
+
+export function focusWindow(windowId: string): void {
+  if (!useWindowsStore.getState().windows.some((window) => window.id === windowId)) return
+  useWindowsStore.getState().focus(windowId)
+  scheduleSave()
+}
+
+export function moveWindow(windowId: string, x: number, y: number): void {
+  if (!useWindowsStore.getState().windows.some((window) => window.id === windowId)) return
+  useWindowsStore.getState().move(windowId, x, y)
+  const moved = useWindowsStore.getState().windows.find((window) => window.id === windowId)
+  if (moved) recordEvent({ type: 'window.moved', windowId, x: moved.x, y: moved.y })
+}
+
+export function resizeWindow(windowId: string, width: number, height: number): void {
+  if (!useWindowsStore.getState().windows.some((window) => window.id === windowId)) return
+  useWindowsStore.getState().resize(windowId, width, height)
+  scheduleSave()
+}
+
+export function minimizeWindow(windowId: string): void {
+  if (!useWindowsStore.getState().windows.some((window) => window.id === windowId)) return
+  useWindowsStore.getState().minimize(windowId)
+  scheduleSave()
+}
+
+export function toggleMaximizeWindow(windowId: string): void {
+  if (!useWindowsStore.getState().windows.some((window) => window.id === windowId)) return
+  useWindowsStore.getState().toggleMaximize(windowId)
+  scheduleSave()
+}
+
 export function viewFolder(nodeId: string): void {
   const node = useFilesStore.getState().nodes[nodeId]
   if (!node || node.kind !== 'folder') return
@@ -278,16 +320,24 @@ export function viewFolder(nodeId: string): void {
   recordEvent({ type: 'folder.viewed', nodeId })
   if (node.hidden) useSystemStore.getState().discover('hidden-files')
   if (nodeId === IDS.downloads && useSystemStore.getState().preferences.initiative !== 'off') {
-    const alreadyCommented = useSystemStore.getState().events
+    const system = useSystemStore.getState()
+    const isFirstRunDownload = system.firstRun.stage === 'downloads'
+    if (isFirstRunDownload) {
+      const safeMoveCount = buildCleanupProposal().moves?.length ?? 0
+      system.setFirstRun({ stage: 'cleanup' })
+      system.setAssistant(
+        'observing',
+        safeMoveCount > 0
+          ? `There it is. I found ${safeMoveCount} safe move${safeMoveCount === 1 ? '' : 's'} and left the suspicious twins alone.`
+          : 'There it is. Nothing has a safe automatic destination, so I will leave it alone.',
+      )
+      scheduleSave()
+    }
+    const alreadyCommented = system.events
       .filter((item) => item.type === 'folder.viewed' && item.nodeId === IDS.downloads)
       .length > 1
-    if (!alreadyCommented) {
-      useSystemStore.getState().setAssistant('observing', 'Downloads is becoming a situation.')
-      useSystemStore.getState().notify(
-        'Downloads needs attention',
-        'BRIXY can prepare a cleanup plan without moving anything yet.',
-        { label: 'Review', command: 'cleanup' },
-      )
+    if (!alreadyCommented && !isFirstRunDownload) {
+      system.setAssistant('observing', 'Fourteen files, three naming conventions, zero adult supervision.')
     }
   }
 }
@@ -311,7 +361,7 @@ export function buildCleanupProposal(): AssistantProposal {
     id: makeId('proposal'),
     kind: 'cleanup',
     title: 'Clean Downloads',
-    summary: `${moves.length} safe moves. Duplicates and the strange file stay where they are.`,
+    summary: `${moves.length} safe moves. The twins and wildcard stay exactly where they are.`,
     moves,
   }
 }
@@ -323,21 +373,44 @@ export function applyCleanup(proposal: AssistantProposal): Result<number> {
   }
   const before = useFilesStore.getState().nodes
   let next = before
-  let movedCount = 0
-  for (const item of proposal.moves?.filter((move) => move.enabled) ?? []) {
+  const requestedMoves = proposal.moves?.filter((move) => move.enabled) ?? []
+  const completedMoves: typeof requestedMoves = []
+  for (const item of requestedMoves) {
     const moved = moveNode(next, item.nodeId, item.targetFolderId)
     if (!moved.ok) continue
     next = moved.value
-    movedCount += 1
+    completedMoves.push(item)
   }
-  useFilesStore.getState().replaceNodes(next)
-  pushUndo('Clean Downloads', () => useFilesStore.getState().replaceNodes(before))
-  proposal.moves?.filter((move) => move.enabled).forEach((move) => {
+  const movedCount = completedMoves.length
+  const skippedCount = requestedMoves.length - movedCount
+  if (movedCount > 0) {
+    useFilesStore.getState().replaceNodes(next)
+    pushUndo('Clean Downloads', () => useFilesStore.getState().replaceNodes(before))
+  }
+  completedMoves.forEach((move) => {
     recordEvent({ type: 'file.moved', nodeId: move.nodeId, targetFolderId: move.targetFolderId })
   })
   system.setProposal(undefined)
-  system.setAssistant('success', 'Done. Ambiguous files stayed put.')
-  system.notify('Cleanup complete', `${movedCount} items moved. Undo remains available.`)
+  system.setAssistant(
+    movedCount > 0 ? 'success' : 'observing',
+    movedCount > 0
+      ? `Moved ${movedCount} item${movedCount === 1 ? '' : 's'}.${skippedCount > 0 ? ` ${skippedCount} stale move${skippedCount === 1 ? ' was' : 's were'} skipped.` : ' Ambiguous files stayed put.'}`
+      : 'Nothing moved. The proposal was stale or no moves were enabled.',
+  )
+  if (system.firstRun.stage === 'cleanup' || system.firstRun.stage === 'downloads') {
+    system.setFirstRun({ stage: movedCount > 0 ? 'undo' : 'workspace' })
+    system.setAssistant(
+      movedCount > 0 ? 'success' : 'observing',
+      movedCount > 0
+        ? 'Done. The safe files moved for real. Want to prove the escape hatch works?'
+        : 'Nothing moved, so there is nothing to undo. What should this desk help you do next?',
+    )
+  }
+  if (movedCount > 0) {
+    system.notify('Cleanup complete', `${movedCount} item${movedCount === 1 ? '' : 's'} moved. Undo remains available.`)
+  } else {
+    system.notify('Cleanup unchanged', 'No files moved. Review the folder and try again if needed.')
+  }
   scheduleSave()
   return { ok: true, value: movedCount }
 }
@@ -360,6 +433,7 @@ export function approveAssistantMemory(proposal: AssistantProposal, summary: str
   system.addMemory(memory)
   system.setProposal(undefined)
   system.setAssistant('success', 'Saved. You can disable or delete it in Settings.')
+  if (system.firstRun.stage === 'memory') system.setFirstRun({ ...system.firstRun, stage: 'complete' })
   scheduleSave()
   return { ok: true, value: memory }
 }
@@ -386,6 +460,44 @@ export function saveCurrentWorkspace(name: string): Workspace {
   useSystemStore.getState().addWorkspace(workspace)
   recordEvent({ type: 'workspace.saved', workspaceId: workspace.id })
   return workspace
+}
+
+export function setFirstRunStage(stage: FirstRunStage, choice?: 'create' | 'organize'): void {
+  const system = useSystemStore.getState()
+  system.setFirstRun({ stage, choice: choice ?? system.firstRun.choice })
+  scheduleSave()
+}
+
+export function launchFirstRunWorkspace(choice: 'create' | 'organize'): Result<Workspace> {
+  const workspaceId = choice === 'create' ? 'workspace-late-shift' : 'workspace-clear-desk'
+  const launched = dispatchWorldAction({ type: 'workspace.launch', workspaceId }) as Result<Workspace>
+  if (!launched.ok) return launched
+  const system = useSystemStore.getState()
+  system.setFirstRun({ stage: 'memory', choice })
+  system.setAssistant(
+    'observing',
+    choice === 'create'
+      ? 'Notes, music, references, and files—arranged. Should I remember that you like a making desk?'
+      : 'Downloads beside Notes—arranged. Should I remember that you like a sorting desk?',
+  )
+  scheduleSave()
+  return launched
+}
+
+export function offerFirstRunMemory(): void {
+  const system = useSystemStore.getState()
+  const choice = system.firstRun.choice ?? 'create'
+  system.setProposal({
+    id: makeId('proposal'),
+    kind: 'memory',
+    title: 'Remember this setup?',
+    summary: 'Only the practical preference below is stored, and only after approval.',
+    memorySummary: choice === 'create'
+      ? 'When I ask for a workspace, start with a making setup: Notes, Music, references, and files.'
+      : 'When I ask for a workspace, start with an organizing setup: Downloads beside Notes.',
+  })
+  system.setAssistant('observing', 'Your call. This stays local and editable.')
+  scheduleSave()
 }
 
 export function resetWorld(): void {

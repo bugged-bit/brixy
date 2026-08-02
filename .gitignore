@@ -12,3 +12,5 @@ test-results/
 NVIDIA_API_KEY.txt
 .DS_Store
 Thumbs.db
+.agents/
+skills-lock.json

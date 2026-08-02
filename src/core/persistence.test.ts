@@ -17,4 +17,29 @@ describe('persistence boundary', () => {
     expect(result.snapshot.version).toBe(1)
     expect(result.snapshot.files['folder-downloads'].name).toBe('Downloads')
   })
+
+  it('validates every persisted collection', () => {
+    const seed = createSeedSnapshot()
+    const invalidCollections = [
+      { workspaces: [{ id: 'bad', name: 'Bad', createdAt: 'now', windows: [{ appId: 'calculator' }] }] },
+      { notifications: [{ id: 'bad', title: 'Bad', body: 'Bad', createdAt: 'now', read: 'yes' }] },
+      { memories: [{ id: 'bad', kind: 'guess', summary: 'Bad', reason: 'Bad', sourceEventIds: [], approvedAt: 'now', enabled: true }] },
+      { events: [{ id: 'bad', at: 'now', type: 'world.exploded' }] },
+    ]
+    for (const invalid of invalidCollections) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...seed, ...invalid }))
+      expect(loadSnapshot().recovered).toBe(true)
+    }
+  })
+
+  it('migrates snapshots created before first-run state existed', () => {
+    const legacy = structuredClone(createSeedSnapshot()) as Partial<ReturnType<typeof createSeedSnapshot>>
+    delete legacy.firstRun
+    legacy.bootedBefore = true
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(legacy))
+    expect(loadSnapshot()).toEqual(expect.objectContaining({
+      recovered: false,
+      snapshot: expect.objectContaining({ firstRun: { stage: 'skipped' } }),
+    }))
+  })
 })

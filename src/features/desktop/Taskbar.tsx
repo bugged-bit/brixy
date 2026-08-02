@@ -9,7 +9,7 @@ import { FogdeckMark } from '../../components/FogdeckMark'
 import { MagneticDock, type DockItem } from '../../components/ui/magnetic-dock'
 import { Skiper3 } from '../../components/ui/skiper-ui/skiper3'
 import { enterFullscreen, isFullscreenSupported } from '../../core/fullscreen'
-import { openApp } from '../../core/runtime'
+import { focusWindow, minimizeWindow, openApp } from '../../core/runtime'
 import { useFilesStore } from '../../core/stores/files'
 import { useSystemStore } from '../../core/stores/system'
 import { useWindowsStore } from '../../core/stores/windows'
@@ -60,8 +60,6 @@ export function Taskbar() {
   const fullscreenSupported = isFullscreenSupported()
   const windows = useWindowsStore((state) => state.windows)
   const activeWindowId = useWindowsStore((state) => state.activeWindowId)
-  const focus = useWindowsStore((state) => state.focus)
-  const minimize = useWindowsStore((state) => state.minimize)
   const notifications = useSystemStore((state) => state.notifications)
   const nowPlayingId = useSystemStore((state) => state.nowPlayingId)
   const nodes = useFilesStore((state) => state.nodes)
@@ -80,8 +78,8 @@ export function Taskbar() {
   const handleApp = (appId: (typeof APP_ORDER)[number]) => {
     const record = windows.filter((window) => window.appId === appId).at(-1)
     if (!record) openApp(appId)
-    else if (record.id === activeWindowId && !record.minimized) minimize(record.id)
-    else focus(record.id)
+    else if (record.id === activeWindowId && !record.minimized) minimizeWindow(record.id)
+    else focusWindow(record.id)
   }
 
   const dockItems: DockItem[] = [

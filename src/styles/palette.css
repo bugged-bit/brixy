@@ -1,0 +1,217 @@
+:root,
+[data-theme="dark"] {
+  --bg: #17272e;
+  --bg-deep: #0d1c22;
+  --panel: #21363d;
+  --panel-2: #29434a;
+  --panel-3: #34545a;
+  --line: #537078;
+  --line-soft: #38545b;
+  --text: #f5f2e8;
+  --muted: #b8c9c8;
+  --faint: #819a9d;
+  --amber: #e76643;
+  --amber-bright: #ff8b5c;
+  --amber-soft: rgb(231 102 67 / 17%);
+  --danger: #f07b72;
+  --success: #7dd3a7;
+  --input: #12242a;
+  --titlebar: linear-gradient(#34545a, #20363d);
+  --shadow: 0 22px 54px rgb(6 27 34 / 48%), 0 3px 8px rgb(6 27 34 / 34%);
+  --inset: inset 0 1px 0 rgb(255 255 255 / 12%), inset 0 -1px 0 rgb(5 20 24 / 46%);
+}
+
+[data-theme="light"] {
+  --bg: #dcebe7;
+  --bg-deep: #c4ddd8;
+  --panel: #fffaf0;
+  --panel-2: #f5eddd;
+  --panel-3: #dcebe4;
+  --line: #7f999c;
+  --line-soft: #c4d1cc;
+  --text: #18343d;
+  --muted: #4d686e;
+  --faint: #72888a;
+  --amber: #d94f31;
+  --amber-bright: #f16f43;
+  --amber-soft: rgb(241 111 67 / 14%);
+  --danger: #ba3e38;
+  --success: #327c62;
+  --input: #fffdf7;
+  --titlebar: linear-gradient(#fffdf7, #e5efe9);
+  --shadow: 0 22px 48px rgb(23 67 75 / 24%), 0 3px 8px rgb(23 67 75 / 16%);
+  --inset: inset 0 1px 0 rgb(255 255 255 / 78%), inset 0 -1px 0 rgb(27 70 74 / 14%);
+}
+
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] {
+    --bg: #dcebe7;
+    --bg-deep: #c4ddd8;
+    --panel: #fffaf0;
+    --panel-2: #f5eddd;
+    --panel-3: #dcebe4;
+    --line: #7f999c;
+    --line-soft: #c4d1cc;
+    --text: #18343d;
+    --muted: #4d686e;
+    --faint: #72888a;
+    --amber: #d94f31;
+    --amber-bright: #f16f43;
+    --amber-soft: rgb(241 111 67 / 14%);
+    --danger: #ba3e38;
+    --success: #327c62;
+    --input: #fffdf7;
+    --titlebar: linear-gradient(#fffdf7, #e5efe9);
+    --shadow: 0 22px 48px rgb(23 67 75 / 24%), 0 3px 8px rgb(23 67 75 / 16%);
+    --inset: inset 0 1px 0 rgb(255 255 255 / 78%), inset 0 -1px 0 rgb(27 70 74 / 14%);
+  }
+}
+
+.desktop-shell {
+  background: #bcdcd7;
+}
+
+.wallpaper-night-cats .desktop {
+  background-image: linear-gradient(rgb(8 25 31 / 4%), rgb(8 25 31 / 30%)), url("/assets/wallpapers/night-cats.png");
+}
+
+.wallpaper-meteor-cat .desktop {
+  background-image: linear-gradient(rgb(255 235 198 / 5%), rgb(32 66 68 / 20%)), url("/assets/wallpapers/meteor-cat.jpg");
+}
+
+.wallpaper-hill-cat .desktop {
+  background-image:
+    radial-gradient(circle at 74% 18%, rgb(255 246 190 / 20%), transparent 31%),
+    linear-gradient(rgb(245 252 243 / 3%), rgb(19 90 69 / 12%)),
+    url("/assets/wallpapers/hill-cat.jpg");
+}
+
+.desktop-icon {
+  color: #fffdf4;
+  text-shadow: 0 1px 3px rgb(10 43 47 / 92%), 0 0 9px rgb(10 43 47 / 72%);
+}
+
+.desktop-icon:hover,
+.desktop-icon.selected {
+  border-color: rgb(255 255 255 / 64%);
+  background: rgb(28 85 84 / 39%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 20%), 0 4px 14px rgb(12 54 59 / 22%);
+}
+
+.desktop-icon-plate {
+  color: #fff9e9;
+  border-color: rgb(255 255 255 / 62%);
+  background: linear-gradient(145deg, #348aa0, #166174);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), inset 0 -2px rgb(11 61 72 / 24%), 0 4px 9px rgb(10 52 58 / 32%);
+}
+
+.desktop-icon:nth-child(2) .desktop-icon-plate { background: linear-gradient(145deg, #ec7a54, #bd432f); }
+.desktop-icon:nth-child(3) .desktop-icon-plate { color: #553b09; background: linear-gradient(145deg, #ffd66f, #e8a92d); }
+.desktop-icon:nth-child(4) .desktop-icon-plate { background: linear-gradient(145deg, #75b98e, #347b67); }
+
+.window-frame {
+  border-color: color-mix(in srgb, var(--line) 78%, #18343d 22%);
+  background: color-mix(in srgb, var(--panel) 97%, transparent);
+  box-shadow: 0 22px 58px rgb(21 67 74 / 28%), 0 3px 9px rgb(21 67 74 / 20%);
+  backdrop-filter: blur(16px) saturate(1.14);
+}
+
+.window-frame.active {
+  box-shadow: 0 30px 74px rgb(17 62 70 / 35%), 0 5px 14px rgb(17 62 70 / 22%), 0 0 0 2px rgb(241 111 67 / 42%);
+}
+
+.titlebar {
+  border-bottom-color: var(--line-soft);
+}
+
+.window-frame[data-app="explorer"] .window-app-icon { color: #2f8195; background: #d8eef0; }
+.window-frame[data-app="notes"] .window-app-icon { color: #bf563b; background: #ffe1d1; }
+.window-frame[data-app="music"] .window-app-icon { color: #8d6514; background: #ffedb7; }
+.window-frame[data-app="browser"] .window-app-icon { color: #39765e; background: #d9eee1; }
+
+.magnetic-dock,
+.taskbar-status,
+.activity-capsule {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--line) 74%, white 26%);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--panel) 91%, white 9%), color-mix(in srgb, var(--panel-3) 90%, transparent));
+  box-shadow: inset 0 1px rgb(255 255 255 / 52%), inset 0 -1px rgb(23 67 75 / 17%), 0 14px 34px rgb(19 66 72 / 27%);
+  backdrop-filter: blur(17px) saturate(1.25);
+}
+
+.dock-item {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--line) 70%, #173b43 30%);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--panel) 78%, white 22%), var(--panel-3));
+  box-shadow: inset 0 1px rgb(255 255 255 / 44%), inset 0 -2px rgb(24 70 74 / 18%), 0 4px 9px rgb(24 70 74 / 22%);
+}
+
+.dock-item:hover,
+.dock-item:focus-visible,
+.dock-item.active {
+  color: #7d291b;
+  border-color: color-mix(in srgb, var(--amber) 72%, var(--line));
+  background: linear-gradient(145deg, #fff0e3, #f5b99e 66%, #e98965);
+}
+
+.dock-launcher-group {
+  border-right-color: color-mix(in srgb, var(--line) 48%, transparent);
+  box-shadow: 1px 0 rgb(255 255 255 / 38%);
+}
+
+.taskbar-activity,
+.taskbar-status { bottom: 14px; }
+
+.clock { border-left-color: var(--line-soft); }
+.clock span,
+.activity-copy small { color: var(--muted); }
+.activity-copy strong { color: var(--amber); }
+
+.notification {
+  border-color: var(--line);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  box-shadow: var(--shadow), var(--inset);
+}
+
+.app-loading {
+  display: grid;
+  height: 100%;
+  min-height: 220px;
+  grid-template-columns: 28% 1fr;
+  gap: 1px;
+  overflow: hidden;
+  background: var(--line-soft);
+}
+
+.app-loading-rail,
+.app-loading-sheet {
+  background: var(--panel);
+}
+
+.app-loading-rail {
+  background-image: repeating-linear-gradient(180deg, transparent 0 34px, var(--panel-2) 34px 35px);
+}
+
+.app-loading-sheet {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 34px;
+}
+
+.app-loading-sheet i {
+  display: block;
+  width: 68%;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--panel-3);
+  animation: app-loading-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.app-loading-sheet i:nth-child(2) { width: 88%; }
+.app-loading-sheet i:nth-child(3) { width: 52%; }
+
+@keyframes app-loading-pulse {
+  to { opacity: .46; }
+}

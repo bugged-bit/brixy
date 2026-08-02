@@ -6,6 +6,7 @@ import type {
   AssistantConversationTurn,
   AssistantProposal,
   AssistantState,
+  FirstRunState,
   Notification,
   Preferences,
   Workspace,
@@ -21,6 +22,7 @@ interface SystemState {
   events: WorldEvent[]
   discoveries: string[]
   bootedBefore: boolean
+  firstRun: FirstRunState
   assistantVisible: boolean
   assistantState: AssistantState
   assistantMessage: string
@@ -44,6 +46,7 @@ interface SystemState {
   setConversation: (conversation: AssistantConversationTurn[]) => void
   discover: (id: string) => void
   markBooted: () => void
+  setFirstRun: (firstRun: FirstRunState) => void
   hydrate: (state: Partial<SystemState>) => void
   reset: () => void
 }
@@ -57,9 +60,10 @@ export const useSystemStore = create<SystemState>((set) => ({
   events: [],
   discoveries: [],
   bootedBefore: false,
+  firstRun: { stage: 'new' },
   assistantVisible: true,
   assistantState: 'idle',
-  assistantMessage: 'I know where most things are.',
+  assistantMessage: 'I’m nearby. Point me at the fiddly bit.',
   patchPreferences: (patch) => set((state) => ({ preferences: { ...state.preferences, ...patch } })),
   addEvent: (event) => set((state) => ({ events: [...state.events.slice(-199), event] })),
   notify: (title, body, action) => set((state) => ({
@@ -75,7 +79,11 @@ export const useSystemStore = create<SystemState>((set) => ({
     assistantState,
     assistantMessage: assistantMessage ?? state.assistantMessage,
   })),
-  dismissAssistant: () => set({ assistantVisible: false, proposal: undefined }),
+  dismissAssistant: () => set((state) => ({
+    assistantVisible: false,
+    proposal: undefined,
+    firstRun: ['complete', 'skipped'].includes(state.firstRun.stage) ? state.firstRun : { stage: 'skipped' },
+  })),
   showAssistant: () => set({ assistantVisible: true }),
   setProposal: (proposal) => set({ proposal }),
   setPlaying: (nowPlayingId) => set({ nowPlayingId }),
@@ -94,6 +102,7 @@ export const useSystemStore = create<SystemState>((set) => ({
     discoveries: state.discoveries.includes(id) ? state.discoveries : [...state.discoveries, id],
   })),
   markBooted: () => set({ bootedBefore: true }),
+  setFirstRun: (firstRun) => set({ firstRun }),
   hydrate: (state) => set(state),
   reset: () => set({
     preferences: structuredClone(defaultPreferences),
@@ -104,9 +113,10 @@ export const useSystemStore = create<SystemState>((set) => ({
     events: [],
     discoveries: [],
     bootedBefore: false,
+    firstRun: { stage: 'new' },
     assistantVisible: true,
     assistantState: 'idle',
-    assistantMessage: 'I know where most things are.',
+    assistantMessage: 'I’m nearby. Point me at the fiddly bit.',
     proposal: undefined,
     nowPlayingId: undefined,
   }),

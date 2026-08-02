@@ -20,7 +20,7 @@ export function Notifications() {
             exit={reduced ? { opacity: 0 } : { opacity: 0, x: 20 }}
           >
             <header>
-              <span>FOGDECK SIGNAL</span>
+              <span>{notification.title.includes('BRIXY') ? 'BRIXY / NOTE' : 'DESKTOP / NOTE'}</span>
               <button type="button" aria-label="Dismiss notification" onClick={() => dismiss(notification.id)}><X /></button>
             </header>
             <strong>{notification.title}</strong>

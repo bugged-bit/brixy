@@ -1,0 +1,157 @@
+.power-gate,
+.boot-screen {
+  color: #f4f2ea;
+  background: #000;
+}
+
+.power-identity {
+  display: grid;
+  grid-template-columns: 62px auto 72px;
+  align-items: center;
+  gap: 17px;
+}
+
+.power-mark {
+  display: grid;
+  width: 62px;
+  height: 62px;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.power-mark .fogdeck-mark { filter: none; }
+
+.power-name {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  color: #eff1eb;
+  font: inherit;
+  letter-spacing: normal;
+}
+
+.power-name strong {
+  font-size: 23px;
+  font-weight: 620;
+  letter-spacing: .2em;
+}
+
+.power-name small {
+  color: #77827e;
+  font: 8px "IBM Plex Mono", monospace;
+  letter-spacing: .17em;
+}
+
+.power-identity > .brixy-mark {
+  filter: drop-shadow(0 9px 12px rgb(0 0 0 / 70%));
+}
+
+.power-gate > button {
+  min-width: 168px;
+  min-height: 44px;
+  margin-top: 34px;
+  color: #fff8e9;
+  border-color: #dc5c3f;
+  border-radius: 4px;
+  background: #d95134;
+  box-shadow: inset 0 1px rgb(255 255 255 / 20%);
+}
+
+.power-gate > button:hover,
+.power-gate > button:focus-visible {
+  border-color: #ff8b5c;
+  background: #e86a46;
+  box-shadow: 0 0 32px rgb(232 106 70 / 18%), inset 0 1px rgb(255 255 255 / 24%);
+}
+
+.power-gate > small { color: #5d6763; }
+
+.boot-screen {
+  padding: clamp(24px, 3.5vw, 52px);
+}
+
+.boot-header {
+  padding-bottom: 13px;
+  color: #68716e;
+  border-bottom-color: #1d2321;
+}
+
+.boot-header span:first-child { color: #dc6647; }
+
+.boot-stage {
+  align-content: center;
+  grid-template-columns: auto;
+}
+
+.boot-mark {
+  width: 128px;
+  height: 128px;
+  border-color: #29322f;
+  border-radius: 25px;
+  background: #0b100f;
+  box-shadow: inset 0 0 38px #020404, 0 22px 64px #000;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+}
+
+.boot-mark::after { display: none; }
+.boot-mark .fogdeck-mark { filter: drop-shadow(0 10px 16px #000); }
+
+.boot-copy { margin-top: 22px; }
+.boot-copy strong { font-size: 24px; letter-spacing: .22em; }
+.boot-copy span { color: #68716e; }
+
+.boot-progress {
+  width: min(290px, 42vw);
+  height: 3px;
+  margin-top: 24px;
+  overflow: hidden;
+  border-radius: 0;
+  background: #1c2421;
+}
+
+.boot-progress i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #c34631, #ff8d5f);
+  box-shadow: 0 0 12px rgb(227 92 61 / 26%);
+  transform-origin: left;
+  animation: none;
+}
+
+.boot-resident {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  color: #dbe0d8;
+}
+
+.boot-resident .brixy-mark { filter: drop-shadow(0 7px 9px #000); }
+.boot-resident > span { display: flex; flex-direction: column; }
+.boot-resident strong { font-size: 9px; letter-spacing: .15em; }
+.boot-resident small { margin-top: 3px; color: #737d78; font: 7px "IBM Plex Mono", monospace; letter-spacing: .1em; }
+
+.boot-footer {
+  color: #68716e;
+  border-top-color: #1d2321;
+}
+
+.boot-footer button {
+  padding: 7px 10px;
+  color: #c9d0ca;
+  border: 1px solid #303936;
+  border-radius: 3px;
+  background: #0b100f;
+  font: 8px "IBM Plex Mono", monospace;
+  letter-spacing: .1em;
+}
+
+.boot-footer button:hover,
+.boot-footer button:focus-visible { color: #fff; border-color: #bf5139; background: #1a100e; }
+.boot-footer button:disabled { opacity: .34; }

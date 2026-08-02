@@ -16,6 +16,22 @@ export type AssistantState =
   | 'success'
   | 'failure'
 
+export type FirstRunStage =
+  | 'new'
+  | 'offered'
+  | 'downloads'
+  | 'cleanup'
+  | 'undo'
+  | 'workspace'
+  | 'memory'
+  | 'complete'
+  | 'skipped'
+
+export interface FirstRunState {
+  stage: FirstRunStage
+  choice?: 'create' | 'organize'
+}
+
 export type PermissionLevel = 'ask' | 'allow' | 'deny'
 export type PermissionKey =
   | 'fileOrganization'
@@ -33,6 +49,7 @@ export interface WorldError {
     | 'NAME_EXISTS'
     | 'INVALID_MOVE'
     | 'INVALID_NAME'
+    | 'PERMISSION_REQUIRED'
     | 'PERMISSION_DENIED'
     | 'UNSUPPORTED_COMMAND'
     | 'CORRUPT_STATE'
@@ -113,12 +130,14 @@ export interface AssistantConversationTurn {
 
 export interface AssistantProposal {
   id: string
-  kind: 'cleanup' | 'workspace' | 'memory'
+  kind: 'cleanup' | 'workspace' | 'memory' | 'permission'
   title: string
   summary: string
   moves?: Array<{ nodeId: NodeId; targetFolderId: NodeId; enabled: boolean }>
   workspaceName?: string
   memorySummary?: string
+  permissionKey?: PermissionKey
+  command?: string
 }
 
 export interface Preferences {
@@ -190,4 +209,5 @@ export interface WorldSnapshotV1 {
   events: WorldEvent[]
   discoveries: string[]
   bootedBefore: boolean
+  firstRun: FirstRunState
 }

@@ -39,35 +39,35 @@ export function BrowserApp({ initialUrl = 'brixy://home' }: { initialUrl?: strin
     if (url === 'brixy://home') return (
       <article className="browser-home">
         <p className="eyebrow">FOGDECK INTERNAL NETWORK</p>
-        <h1>Nothing here leaves the machine.</h1>
-        <p className="lede">Four pages remain on this small internal network. They are built from the same world as your files, windows, and memories.</p>
+        <h1>A tiny web, entirely indoors.</h1>
+        <p className="lede">Four local pages share the same files, windows, and memories as your desktop. No trackers, no feeds, and absolutely no cookie banner.</p>
         <div className="browser-links">
-          <button type="button" onClick={() => navigate('brixy://archive')}><BookOpen /><span><strong>Archive index</strong><small>Pages salvaged from an earlier desktop</small></span><ArrowRight /></button>
-          <button type="button" onClick={() => navigate('brixy://messages')}><ClockCounterClockwise /><span><strong>Message buffer</strong><small>Three unsent local entries</small></span><ArrowRight /></button>
-          <button type="button" onClick={() => navigate('brixy://after')}><House /><span><strong>After rain</strong><small>A note attached to the desk image</small></span><ArrowRight /></button>
+          <button type="button" onClick={() => navigate('brixy://archive')}><BookOpen /><span><strong>Archive index</strong><small>Weather, music notes, and one stubborn folder</small></span><ArrowRight /></button>
+          <button type="button" onClick={() => navigate('brixy://messages')}><ClockCounterClockwise /><span><strong>Message buffer</strong><small>Three local notes that never needed sending</small></span><ArrowRight /></button>
+          <button type="button" onClick={() => navigate('brixy://after')}><House /><span><strong>After rain</strong><small>A small, good reason to keep a desk image</small></span><ArrowRight /></button>
         </div>
       </article>
     )
     if (url === 'brixy://archive') return (
       <article className="archive-page">
         <p className="eyebrow">ARCHIVE / INDEX 04</p>
-        <h1>Pages kept because deleting them felt too deliberate.</h1>
+        <h1>Pages kept because they still earn their shelf space.</h1>
         <table><tbody>
           <tr><th>weather.html</th><td>Last forecast: light rain, clearing by evening.</td><td>OK</td></tr>
-          <tr><th>room.html</th><td>A single webcam frame. Camera disconnected.</td><td>STILL</td></tr>
+          <tr><th>room.html</th><td>A single webcam frame of a cat stealing the chair.</td><td>STILL</td></tr>
           <tr><th>music.html</th><td>Track notes for Blue Room and Afterimage.</td><td>OK</td></tr>
           <tr><th>orchard/</th><td>Index checksum differs from directory checksum.</td><td>LOCKED</td></tr>
         </tbody></table>
-        <p className="archive-foot">Archived locally at 18:42. No network adapter found.</p>
+        <p className="archive-foot">Archived locally at 18:42. The internet was not invited.</p>
       </article>
     )
     if (url === 'brixy://messages') return (
       <article className="messages-page">
         <p className="eyebrow">MESSAGE BUFFER / UNSENT</p>
         {[
-          ['18:31', 'Could you leave the music running? The room sounds wrong without it.'],
-          ['18:39', 'The assistant has started remembering arrangements. I left approval on.'],
-          ['18:42', 'Back soon. Do not let Downloads win.'],
+          ['18:31', 'Leave the music running. The bass line finally stopped arguing with the rain.'],
+          ['18:39', 'BRIXY remembered the layout. Apparently four windows counts as interior design.'],
+          ['18:42', 'Back soon. Do not let Downloads establish a government.'],
         ].map(([time, message]) => <blockquote key={time}><time>{time}</time><p>{message}</p><span>NOT SENT</span></blockquote>)}
       </article>
     )
@@ -76,7 +76,7 @@ export function BrowserApp({ initialUrl = 'brixy://home' }: { initialUrl?: strin
       return (
         <article className="after-page">
           <img src={image?.kind === 'file' ? image.assetUrl : ''} alt="A graphite desk beside a rain-marked window" width="1024" height="576" />
-          <div><p className="eyebrow">PICTURES / DESK-AFTER-RAIN</p><h1>The last ordinary image.</h1><p>Nothing dramatic happened here. The chair was pushed in. The cup had already gone cold. That is why somebody kept it.</p></div>
+          <div><p className="eyebrow">PICTURES / DESK-AFTER-RAIN</p><h1>An ordinary image worth keeping.</h1><p>The rain stopped, the chair was pushed in, and the cup was still warm enough to negotiate with. BRIXY voted to keep it.</p></div>
         </article>
       )
     }

@@ -37,6 +37,9 @@ export function SettingsApp() {
   const setConversation = useSystemStore((state) => state.setConversation)
   const showAssistant = useSystemStore((state) => state.showAssistant)
   const assistantVisible = useSystemStore((state) => state.assistantVisible)
+  const firstRun = useSystemStore((state) => state.firstRun)
+  const setFirstRun = useSystemStore((state) => state.setFirstRun)
+  const setAssistant = useSystemStore((state) => state.setAssistant)
   const [section, setSection] = useState<(typeof SETTINGS_SECTIONS)[number][0]>('appearance')
   const [confirmReset, setConfirmReset] = useState(false)
   const [pendingMemoryDelete, setPendingMemoryDelete] = useState<string>()
@@ -63,7 +66,7 @@ export function SettingsApp() {
       <section className="settings-content">
         {section === 'appearance' && (
           <>
-            <header><p className="eyebrow">DISPLAY</p><h1>Appearance</h1><p>Graphite surfaces, one amber signal, your cat wallpapers.</p></header>
+            <header><p className="eyebrow">DISPLAY</p><h1>Appearance</h1><p>Fog, enamel, daylight, and three excellent cats. Dark mode remains one click away.</p></header>
             <div className="setting-block">
               <h2>Theme</h2>
               <div className="segmented">
@@ -102,7 +105,7 @@ export function SettingsApp() {
         )}
         {section === 'brixy' && (
           <>
-            <header><p className="eyebrow">RESIDENT ASSISTANT</p><h1>BRIXY</h1><p>Local actions and permissions stay deterministic. NVIDIA conversation is optional and falls back cleanly.</p></header>
+            <header><p className="eyebrow">RESIDENT ASSISTANT</p><h1>BRIXY</h1><p>BRIXY moves with your work. Local actions stay deterministic; NVIDIA conversation is optional and falls back cleanly.</p></header>
             <div className={`agent-status${agentStatus.configured ? ' connected' : ''}`}>
               <Cpu />
               <span><strong>{agentStatus.configured ? 'NVIDIA agent ready' : 'Local intelligence active'}</strong><small>{agentStatus.configured ? agentStatus.model : 'Add a key to NVIDIA_API_KEY.txt, then restart the dev server.'}</small></span>
@@ -130,6 +133,18 @@ export function SettingsApp() {
               patch({ rememberConversation: value })
             }} />
             {!assistantVisible && <button type="button" className="button primary" onClick={showAssistant}>Restore BRIXY button</button>}
+            <div className="setting-block first-run-replay">
+              <div>
+                <h2>First hello</h2>
+                <p className="muted">Status: {firstRun.stage === 'complete' ? 'completed' : firstRun.stage === 'skipped' ? 'skipped' : 'in progress'}. Replay uses the real desktop and never locks other controls.</p>
+              </div>
+              <button type="button" className="button secondary" onClick={() => {
+                showAssistant()
+                setFirstRun({ stage: 'new' })
+                setAssistant('idle', 'One fresh hello, coming up.')
+                scheduleSave()
+              }}>Replay BRIXY introduction</button>
+            </div>
             {agentStatus.configured && <p className="agent-privacy">NVIDIA's hosted endpoint receives your prompt, recent conversation, app names, selected filenames, window state, approved memory summaries, and recent event types—never virtual file contents.</p>}
             <div className="setting-block">
               <h2>Approved memories</h2>
@@ -188,7 +203,7 @@ export function SettingsApp() {
             </div>
             <div className="danger-zone">
               <Warning />
-              <div><strong>Reset local world</strong><p>Restore seeded files, settings, workspaces, and discoveries. This cannot be undone.</p></div>
+              <div><strong>Reset local world</strong><p>Restore seeded files, settings, workspaces, discoveries, and BRIXY’s new-user state. This cannot be undone.</p></div>
               <button type="button" className="button danger" onClick={() => setConfirmReset(true)}>Reset…</button>
             </div>
           </>

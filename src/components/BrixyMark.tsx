@@ -45,6 +45,7 @@ export function BrixyMark({ decorative = false, size = 56, state = 'idle' }: Bri
       <motion.path
         className="signal-aperture-glow"
         d="m29 25 7 1 4 6-4 7-7-1-3-6Z"
+        initial={false}
         animate={!reduceMotion && thinking ? { opacity: [0.16, 0.48, 0.16], scale: [0.94, 1.08, 0.94] } : { opacity: 0.22, scale: 1 }}
         transition={{ duration: 0.9, repeat: thinking && !reduceMotion ? Infinity : 0 }}
       />
@@ -54,4 +55,3 @@ export function BrixyMark({ decorative = false, size = 56, state = 'idle' }: Bri
     </motion.svg>
   )
 }
-

@@ -4,6 +4,8 @@ import type { WorldSnapshotV1 } from './types'
 
 export const STORAGE_KEY = 'brixy.world.v1'
 
+const appIdSchema = z.enum(['explorer', 'notes', 'music', 'terminal', 'settings', 'browser', 'workspaces'])
+
 const baseNodeSchema = z.object({
   id: z.string(),
   parentId: z.string().nullable(),
@@ -35,7 +37,7 @@ const boundsSchema = z.object({
 
 const windowSchema = boundsSchema.extend({
   id: z.string(),
-  appId: z.enum(['explorer', 'notes', 'music', 'terminal', 'settings', 'browser', 'workspaces']),
+  appId: appIdSchema,
   title: z.string(),
   zIndex: z.number(),
   minimized: z.boolean(),
@@ -43,6 +45,78 @@ const windowSchema = boundsSchema.extend({
   previousBounds: boundsSchema.optional(),
   context: z.object({ nodeId: z.string().optional(), url: z.string().optional() }).optional(),
 })
+
+const workspaceWindowSchema = boundsSchema.extend({
+  appId: appIdSchema,
+  title: z.string(),
+  maximized: z.boolean(),
+  previousBounds: boundsSchema.optional(),
+  context: z.object({ nodeId: z.string().optional(), url: z.string().optional() }).optional(),
+})
+
+const workspaceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  createdAt: z.string(),
+  windows: z.array(workspaceWindowSchema),
+})
+
+const notificationSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  body: z.string(),
+  createdAt: z.string(),
+  read: z.boolean(),
+  action: z.object({ label: z.string(), command: z.string() }).optional(),
+})
+
+const memorySchema = z.object({
+  id: z.string(),
+  kind: z.enum(['workspace-pattern', 'file-habit', 'conversation']),
+  summary: z.string(),
+  reason: z.string(),
+  sourceEventIds: z.array(z.string()),
+  approvedAt: z.string(),
+  enabled: z.boolean(),
+})
+
+const eventBaseSchema = z.object({ id: z.string(), at: z.string() })
+const eventSchema = z.discriminatedUnion('type', [
+  eventBaseSchema.extend({ type: z.literal('app.opened'), appId: appIdSchema, windowId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('app.closed'), appId: appIdSchema, windowId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('window.moved'), windowId: z.string(), x: z.number(), y: z.number() }),
+  eventBaseSchema.extend({ type: z.literal('file.opened'), nodeId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('file.changed'), nodeId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('file.moved'), nodeId: z.string(), targetFolderId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('folder.viewed'), nodeId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('search.performed'), query: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('music.started'), nodeId: z.string() }),
+  eventBaseSchema.extend({
+    type: z.literal('setting.changed'),
+    key: z.enum([
+      'theme',
+      'wallpaper',
+      'reducedMotion',
+      'sound',
+      'initiative',
+      'tone',
+      'humor',
+      'warmth',
+      'candor',
+      'voiceReplies',
+      'rememberConversation',
+      'showHidden',
+      'permissions',
+    ]),
+  }),
+  eventBaseSchema.extend({ type: z.literal('workspace.launched'), workspaceId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('workspace.saved'), workspaceId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('workspace.renamed'), workspaceId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('workspace.deleted'), workspaceId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('terminal.command'), command: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('brixy.dismissed') }),
+  eventBaseSchema.extend({ type: z.literal('pattern.repeated'), pattern: z.string() }),
+])
 
 const preferencesSchema = z.object({
   theme: z.enum(['system', 'light', 'dark']),
@@ -69,18 +143,22 @@ const snapshotSchema = z.object({
   version: z.literal(1),
   files: z.record(z.string(), nodeSchema),
   windows: z.array(windowSchema),
-  workspaces: z.array(z.any()),
+  workspaces: z.array(workspaceSchema),
   preferences: preferencesSchema,
-  notifications: z.array(z.any()),
-  memories: z.array(z.any()),
+  notifications: z.array(notificationSchema),
+  memories: z.array(memorySchema),
   conversation: z.array(z.object({
     role: z.enum(['user', 'assistant']),
     content: z.string().max(4_000),
     at: z.string(),
   })).max(24).default([]),
-  events: z.array(z.any()),
+  events: z.array(eventSchema),
   discoveries: z.array(z.string()),
   bootedBefore: z.boolean(),
+  firstRun: z.object({
+    stage: z.enum(['new', 'offered', 'downloads', 'cleanup', 'undo', 'workspace', 'memory', 'complete', 'skipped']),
+    choice: z.enum(['create', 'organize']).optional(),
+  }).optional(),
 })
 
 export function loadSnapshot(): { snapshot: WorldSnapshotV1; recovered: boolean } {
@@ -89,7 +167,9 @@ export function loadSnapshot(): { snapshot: WorldSnapshotV1; recovered: boolean 
     if (!raw) return { snapshot: createSeedSnapshot(), recovered: false }
     const parsed = snapshotSchema.safeParse(JSON.parse(raw))
     if (!parsed.success) return { snapshot: createSeedSnapshot(), recovered: true }
-    return { snapshot: parsed.data as WorldSnapshotV1, recovered: false }
+    const snapshot = parsed.data
+    snapshot.firstRun ??= { stage: snapshot.bootedBefore ? 'skipped' : 'new' }
+    return { snapshot: snapshot as WorldSnapshotV1, recovered: false }
   } catch {
     return { snapshot: createSeedSnapshot(), recovered: true }
   }

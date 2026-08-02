@@ -1,73 +1,67 @@
-<p align="center">
-  <img src="docs/banner.jpg" alt="Fogdeck desktop running the Late Shift workspace with BRIXY" width="100%" />
-</p>
+<h1 align="center">BRIXY</h1>
 
-<h1 align="center">Fogdeck + BRIXY</h1>
+<p align="center"><strong>BRIXY is a context-aware resident assistant inside a nostalgic browser desktop. It plans with NVIDIA Nemotron, acts through permissioned local tools, previews changes, remembers approved patterns, survives offline, and can undo its work.</strong></p>
 
 <p align="center">
-  A tactile browser desktop built around a real shared world—and a resident assistant that works inside it.
+  <a href="https://brixy-oc.vercel.app">Try BRIXY</a> ·
+  <a href="#90-second-judge-demo">Judge demo</a> ·
+  <a href="docs/submission.md">Submission media</a> ·
+  <a href="docs/technical.md">Technical notes</a>
 </p>
 
 <p align="center">
-  <a href="https://brixy-oc.vercel.app">Live demo</a> ·
-  <a href="#the-five-minute-demo">Demo path</a> ·
-  <a href="#run-locally">Run locally</a>
+  <img src="docs/assets/banner-5x4.jpg" alt="BRIXY arranging a working Fogdeck desktop" width="100%" />
 </p>
 
-Fogdeck brings the useful weirdness of late-2000s desktop software into a modern browser. Explorer, Notes, Music, Terminal, Settings, Workspaces, and a finite internal network share one persistent virtual world. BRIXY is the collapsible resident assistant—not the operating system—and Fogdeck remains fully usable when it is dismissed or offline.
+## The problem
 
-## The five-minute demo
+Most assistants live in a chat box beside the work. They can suggest what to do, but they rarely understand the state of the workspace, act through the same controls as the user, or make their changes easy to inspect and reverse.
 
-1. Choose **Power on**. Fogdeck requests fullscreen from that click, waits for the display transition, and runs the complete startup sequence. It continues windowed if fullscreen is unavailable.
-2. Open **Downloads**. BRIXY notices the mess without blocking free exploration.
-3. Choose **Review**, edit the proposed cleanup, and approve the visible file moves.
-4. Use **Undo last action** in BRIXY.
-5. Ask BRIXY to `open Late Shift` and watch Notes, Music, Browser, and Explorer return as one saved workspace.
-6. Change the theme or wallpaper, reload to verify persistence, then use Reset to restore the deterministic seed.
+## The solution
+
+BRIXY lives inside Fogdeck, a persistent browser desktop where files, windows, apps, settings, workspaces, and activity all share one world. It notices useful context, offers a small next step, previews consequential changes, and acts only through Fogdeck's permissioned runtime.
+
+- **Contextual:** BRIXY reacts to the active window, selected files, and recent activity.
+- **Accountable:** cleanups and workspace changes use editable previews, explicit approval, ordered events, and bounded undo.
+- **Useful offline:** deterministic commands, permissions, persistence, and recovery do not depend on a model connection.
+- **Out of the way:** dismiss BRIXY and Fogdeck remains a complete desktop.
+
+<p align="center">
+  <img src="docs/assets/brixy-ascii.gif" alt="Animated ASCII portrait of BRIXY" width="300" />
+</p>
+
+## NVIDIA integration
+
+With `NVIDIA_API_KEY` configured, BRIXY uses **`nvidia/nemotron-3-super-120b-a12b`** for streamed conversation and bounded operation planning. A same-origin Vercel function keeps the key server-side, validates and limits requests, and returns either natural-language output or a plan of at most three supported Fogdeck operations.
+
+The model proposes; Fogdeck decides. Local capability checks, permission prompts, editable previews, execution, event history, and undo remain authoritative. BRIXY sends filenames and non-content workspace context—not virtual file contents—and falls back cleanly to its local router when NVIDIA is unavailable.
+
+## 90-second judge demo
+
+1. Open the [live demo](https://brixy-oc.vercel.app), choose **Power on**, then **Show me the useful bit**.
+2. Open **Downloads**. BRIXY identifies the mess and offers a cleanup without blocking exploration.
+3. Review the proposed moves, leave anything you want untouched, and approve the rest.
+4. Choose **Undo the cleanup** and watch the same world return to its prior state.
+5. Choose **Make something** or **Keep organizing** to arrange a working multi-window desk, then ask BRIXY to open Terminal or change a setting to see the permission boundary.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/03-desktop.jpg" alt="Fresh Fogdeck desktop" /></td>
-    <td><img src="docs/screenshots/04-explorer.jpg" alt="Explorer showing the Downloads folder" /></td>
+    <td width="50%"><img src="docs/assets/01-desktop-intro.jpg" alt="BRIXY greeting the user on the Fogdeck desktop" /></td>
+    <td width="50%"><img src="docs/assets/02-cleanup-review.jpg" alt="BRIXY cleanup preview with editable file moves" /></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/05-cleanup.jpg" alt="Editable BRIXY cleanup preview" /></td>
-    <td><img src="docs/screenshots/06-workspace.jpg" alt="Late Shift multi-window workspace" /></td>
+    <td align="center"><sub>Context first, interruption second.</sub></td>
+    <td align="center"><sub>Every consequential move is visible before it runs.</sub></td>
   </tr>
 </table>
 
-## What is real
+## Built for trust
 
-- A normalized virtual file system with stable IDs, nested paths, collisions, cycle protection, search, recents, hidden items, trash, restore, duplication, and sorting.
-- A window manager with focus and z-index, cascade placement, drag, resize, minimize, maximize, restore, snapping, keyboard controls, and saved layouts.
-- Explorer, Notes, Music, Terminal, Settings, Internal Browser, and Workspace Manager operating on the same state.
-- One validated action coordinator. Manual controls, terminal commands, and BRIXY all use the same mutations, ordered events, permissions, previews, and bounded undo history.
-- A versioned Zod-validated snapshot in local storage with debounced persistence, corrupt-state recovery, migration entrypoint, and deterministic reset.
-- A deterministic BRIXY router that remains complete offline, plus optional streamed NVIDIA conversation and bounded tool execution.
-- A user-activated fullscreen entry, install manifest, reduced-motion path, mobile explanation, keyboard operation, and zero forced audio.
+Fogdeck is not a static mockup. Explorer, Notes, Music, Terminal, Settings, Workspaces, and BRIXY operate on the same normalized file system, window manager, action coordinator, event stream, persistence layer, and undo history. Corrupt saved state is rejected safely, keyboard and reduced-motion paths are supported, and the NVIDIA boundary never bypasses local permissions.
 
-```text
-UI / Terminal / BRIXY
-          │
-          ▼
-   WorldAction coordinator
-          │
-    validate + mutate
-          │
-          ▼
- focused Zustand stores ──► ordered WorldEvents
-          │                         │
-          └────────► persistence ◄──┘
-                                    └──► BRIXY reactions
-```
+**Stack:** React 19 · TypeScript · Zustand · Zod · Vite · NVIDIA Nemotron · Vercel
 
-## BRIXY and NVIDIA
-
-BRIXY's local commands, previews, permissions, memories, and undo never depend on a network model. When `NVIDIA_API_KEY` is configured, conversational requests use `nvidia/nemotron-3-super-120b-a12b` through a same-origin server endpoint. The browser never receives the key.
-
-Fogdeck sends the current prompt, recent conversation, app names, selected filenames, window state, recent event types, and approved memory summaries. It does not send virtual file contents. NVIDIA receives prompts and generated outputs under its own service terms. Conversation stays session-only unless **Remember recent conversation** is enabled.
-
-The endpoint validates origin and content type, bounds input and output, rate-limits best-effort by IP, fixes the model server-side, and treats world context as untrusted data. Deterministic permissions, editable previews, and undo remain authoritative even when the model is active.
+Architecture, local setup, verification commands, deployment notes, and directory responsibilities are collected in [docs/technical.md](docs/technical.md).
 
 ## Run locally
 
@@ -78,43 +72,8 @@ npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. Fogdeck is desktop-first at 768px and above; smaller screens receive a dedicated explanation instead of a crushed desktop.
+Open `http://127.0.0.1:5173`. BRIXY works locally without a model key. To enable NVIDIA conversation, copy `NVIDIA_API_KEY.example.txt` to `NVIDIA_API_KEY.txt`, add your key, and restart Vite; the populated file is ignored by Git and Vercel.
 
-For optional NVIDIA conversation, copy `NVIDIA_API_KEY.example.txt` to `NVIDIA_API_KEY.txt`, replace the placeholder, and restart the dev server. The populated file is ignored by Git and Vercel.
+## License
 
-## Verification
-
-```powershell
-npm run check
-npm run test:e2e -- --project=chromium
-```
-
-The full release flow is also configured for installed Chrome, Edge, and Playwright Firefox. CI runs install, lint, typecheck, unit tests, production build, production dependency audit, and the Chromium journey.
-
-## Deploy
-
-Fogdeck builds to a static `dist/` directory. On Vercel:
-
-1. Import the repository or run `npx vercel deploy --prod`.
-2. Keep the default Vite build command (`npm run build`) and output directory (`dist`).
-3. Add `NVIDIA_API_KEY` as a production environment variable if hosted conversation is wanted.
-
-Without that variable—or on a purely static host—the complete deterministic BRIXY experience remains available.
-
-## Project map
-
-```text
-api/             Vercel NVIDIA endpoint
-public/          wallpapers, audio, manifest, icons
-server/          local NVIDIA proxy
-src/app/         desktop shell and error boundary
-src/apps/        deep applications
-src/components/  reusable interface primitives
-src/core/        domain, runtime, stores, persistence, terminal, BRIXY
-src/features/    boot, desktop, taskbar, assistant
-tests/           unit, component, and end-to-end coverage
-```
-
-## Credits and license
-
-Code and original audio are available under the [MIT License](LICENSE). Wallpapers are project-owner-supplied submission assets and are not relicensed by MIT. See [third-party notices](THIRD_PARTY_NOTICES.md) for interface references and dependency credits.
+Code and original audio are available under the [MIT License](LICENSE). Wallpaper terms and interface credits are recorded in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

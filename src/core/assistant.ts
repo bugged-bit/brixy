@@ -8,7 +8,7 @@ import {
 } from './runtime'
 import { useFilesStore } from './stores/files'
 import { useSystemStore } from './stores/system'
-import type { Result } from './types'
+import type { AssistantProposal, PermissionKey, Result } from './types'
 
 export interface AssistantReply {
   message: string
@@ -20,6 +20,51 @@ function reply(message: string, action?: string): Result<AssistantReply> {
   return { ok: true, value: { message, action } }
 }
 
+function permissionGate(
+  permissionKey: PermissionKey,
+  approvedPermission: PermissionKey | undefined,
+  command: string,
+  title: string,
+  summary: string,
+  deniedMessage: string,
+): Result<AssistantReply> | undefined {
+  if (approvedPermission === permissionKey) return undefined
+  const system = useSystemStore.getState()
+  const level = system.preferences.permissions[permissionKey]
+  if (level === 'allow') return undefined
+  if (level === 'deny') {
+    system.setAssistant('failure', deniedMessage)
+    return { ok: false, error: { code: 'PERMISSION_DENIED', message: deniedMessage } }
+  }
+  system.setProposal({
+    id: `permission-${Date.now()}`,
+    kind: 'permission',
+    title,
+    summary,
+    permissionKey,
+    command: command.slice(0, 240),
+  })
+  system.setAssistant('observing', summary)
+  return {
+    ok: false,
+    error: {
+      code: 'PERMISSION_REQUIRED',
+      message: `${summary} Approve it once or cancel.`,
+    },
+  }
+}
+
+export function approveAssistantPermission(proposal: AssistantProposal): Result<AssistantReply> {
+  if (proposal.kind !== 'permission' || !proposal.permissionKey || !proposal.command) {
+    return {
+      ok: false,
+      error: { code: 'CORRUPT_STATE', message: 'That permission request is incomplete.' },
+    }
+  }
+  useSystemStore.getState().setProposal(undefined)
+  return handleAssistantCommand(proposal.command, proposal.permissionKey)
+}
+
 function selectedDescription(): string {
   const files = useFilesStore.getState()
   const selected = files.nodes[files.selectedIds[0]]
@@ -29,7 +74,7 @@ function selectedDescription(): string {
   return `${selected.name} is a ${type} file, ${selected.size} bytes in the virtual filesystem.`
 }
 
-export function handleAssistantCommand(rawInput: string): Result<AssistantReply> {
+export function handleAssistantCommand(rawInput: string, approvedPermission?: PermissionKey): Result<AssistantReply> {
   const input = rawInput.trim()
   const lower = input.toLowerCase()
   const system = useSystemStore.getState()
@@ -110,29 +155,47 @@ export function handleAssistantCommand(rawInput: string): Result<AssistantReply>
   }
 
   if (/\b(open|launch|start)\b/.test(lower) && /\b(workspace|late shift|design workspace)\b/.test(lower)) {
-    if (system.preferences.permissions.workspaces === 'deny') {
-      return { ok: false, error: { code: 'PERMISSION_DENIED', message: 'Workspace actions are disabled in BRIXY permissions.' } }
-    }
     const requested = lower.replace(/\b(open|launch|start|the|workspace)\b/g, ' ').replace(/\s+/g, ' ').trim()
     const workspace = system.workspaces.find((item) => item.name.toLowerCase().includes(requested || 'late shift'))
       ?? system.workspaces.find((item) => item.name.toLowerCase().includes('late shift'))
     if (!workspace) return reply('That workspace is missing.')
+    const permission = permissionGate(
+      'workspaces',
+      approvedPermission,
+      input,
+      `Arrange ${workspace.name}?`,
+      `BRIXY wants to replace the current window layout with ${workspace.name}.`,
+      'Workspace actions are disabled in BRIXY permissions.',
+    )
+    if (permission) return permission
     const launched = dispatchWorldAction({ type: 'workspace.launch', workspaceId: workspace.id })
     return launched.ok ? reply(`${workspace.name} is arranged.`) : { ok: false, error: launched.error }
   }
 
   if (/\b(dark|darker|night theme)\b/.test(lower)) {
-    if (system.preferences.permissions.settings === 'deny') {
-      return { ok: false, error: { code: 'PERMISSION_DENIED', message: 'Settings changes are disabled in BRIXY permissions.' } }
-    }
+    const permission = permissionGate(
+      'settings',
+      approvedPermission,
+      input,
+      'Switch to dark mode?',
+      'BRIXY wants to change Fogdeck to the dark theme.',
+      'Settings changes are disabled in BRIXY permissions.',
+    )
+    if (permission) return permission
     const changed = dispatchWorldAction({ type: 'preferences.patch', patch: { theme: 'dark' } })
     return changed.ok ? reply('Dark theme set.') : { ok: false, error: changed.error }
   }
 
   if (/\b(light|lighter|day theme)\b/.test(lower)) {
-    if (system.preferences.permissions.settings === 'deny') {
-      return { ok: false, error: { code: 'PERMISSION_DENIED', message: 'Settings changes are disabled in BRIXY permissions.' } }
-    }
+    const permission = permissionGate(
+      'settings',
+      approvedPermission,
+      input,
+      'Switch to light mode?',
+      'BRIXY wants to change Fogdeck to the light theme.',
+      'Settings changes are disabled in BRIXY permissions.',
+    )
+    if (permission) return permission
     const changed = dispatchWorldAction({ type: 'preferences.patch', patch: { theme: 'light' } })
     return changed.ok ? reply('Light theme set.') : { ok: false, error: changed.error }
   }
@@ -154,6 +217,17 @@ export function handleAssistantCommand(rawInput: string): Result<AssistantReply>
   const app = (['explorer', 'notes', 'music', 'terminal', 'settings', 'browser', 'workspaces'] as const)
     .find((candidate) => lower.includes(candidate))
   if (app && /\b(open|launch|show)\b/.test(lower)) {
+    if (app === 'terminal') {
+      const permission = permissionGate(
+        'terminal',
+        approvedPermission,
+        input,
+        'Open Terminal?',
+        'BRIXY wants to open Fogdeck’s command interface.',
+        'Terminal access is disabled in BRIXY permissions.',
+      )
+      if (permission) return permission
+    }
     openApp(app)
     return reply(`${app[0].toUpperCase()}${app.slice(1)} is open.`)
   }

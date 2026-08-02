@@ -5,3 +5,16 @@ coverage
 playwright-report
 test-results
 *.log
+.agents
+skills-lock.json
+.github
+docs
+tests
+src/test
+src/**/*.test.ts
+src/**/*.test.tsx
+playwright.config.ts
+README.md
+LICENSE
+THIRD_PARTY_NOTICES.md
+NVIDIA_API_KEY.example.txt
