@@ -19,17 +19,47 @@ export type AssistantState =
 export type FirstRunStage =
   | 'new'
   | 'offered'
-  | 'downloads'
-  | 'cleanup'
-  | 'undo'
-  | 'workspace'
-  | 'memory'
   | 'complete'
   | 'skipped'
 
 export interface FirstRunState {
   stage: FirstRunStage
-  choice?: 'create' | 'organize'
+}
+
+export type GuideId =
+  | 'downloads-cleanup'
+  | 'notes-basics'
+  | 'workspace-setup'
+
+export type GuideChoice = 'show' | 'do' | 'dismiss'
+
+export type GuideTargetId =
+  | 'desktop.downloads'
+  | 'explorer.ask-brixy'
+  | 'cleanup.exclude'
+  | 'cleanup.apply'
+  | 'dock.notes'
+  | 'notes.new'
+  | 'notes.editor'
+  | 'dock.workspaces'
+  | 'workspaces.launch'
+
+export interface GuideStep {
+  targetId: GuideTargetId
+  instruction: string
+}
+
+export interface GuidePlan {
+  kind: 'guide'
+  guideId: GuideId
+  steps: GuideStep[]
+  source: 'nvidia' | 'local'
+  model?: string
+}
+
+export interface GuideSession extends GuidePlan {
+  stepIndex: number
+  startedAt: string
 }
 
 export type PermissionLevel = 'ask' | 'allow' | 'deny'
@@ -166,6 +196,7 @@ export type WorldEvent =
   | (EventBase & { type: 'app.closed'; appId: AppId; windowId: string })
   | (EventBase & { type: 'window.moved'; windowId: string; x: number; y: number })
   | (EventBase & { type: 'file.opened'; nodeId: NodeId })
+  | (EventBase & { type: 'file.created'; nodeId: NodeId })
   | (EventBase & { type: 'file.changed'; nodeId: NodeId })
   | (EventBase & { type: 'file.moved'; nodeId: NodeId; targetFolderId: NodeId })
   | (EventBase & { type: 'folder.viewed'; nodeId: NodeId })
@@ -210,4 +241,5 @@ export interface WorldSnapshotV1 {
   discoveries: string[]
   bootedBefore: boolean
   firstRun: FirstRunState
+  assistantVisible: boolean
 }

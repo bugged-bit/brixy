@@ -212,5 +212,6 @@ export function createSeedSnapshot(): WorldSnapshotV1 {
     discoveries: [],
     bootedBefore: false,
     firstRun: { stage: 'new' },
+    assistantVisible: true,
   }
 }

@@ -6,6 +6,8 @@ describe('persistence boundary', () => {
   it('round trips a V1 snapshot', () => {
     const seed = createSeedSnapshot()
     seed.preferences.theme = 'light'
+    seed.discoveries.push('guide.downloads-cleanup.completed')
+    seed.assistantVisible = false
     saveSnapshot(seed)
     expect(loadSnapshot()).toEqual({ snapshot: seed, recovered: false })
   })
@@ -41,5 +43,12 @@ describe('persistence boundary', () => {
       recovered: false,
       snapshot: expect.objectContaining({ firstRun: { stage: 'skipped' } }),
     }))
+  })
+
+  it('returns an interrupted legacy introduction to its safe offer', () => {
+    const legacy = createSeedSnapshot() as unknown as { firstRun: { stage: string } }
+    legacy.firstRun = { stage: 'cleanup' }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(legacy))
+    expect(loadSnapshot().snapshot.firstRun).toEqual({ stage: 'offered' })
   })
 })

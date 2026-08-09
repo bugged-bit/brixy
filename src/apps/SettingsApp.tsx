@@ -105,15 +105,15 @@ export function SettingsApp() {
         )}
         {section === 'brixy' && (
           <>
-            <header><p className="eyebrow">RESIDENT ASSISTANT</p><h1>BRIXY</h1><p>BRIXY moves with your work. Local actions stay deterministic; NVIDIA conversation is optional and falls back cleanly.</p></header>
+            <header><p className="eyebrow">DESKTOP GUIDE</p><h1>BRIXY</h1><p>BRIXY points at real controls, handles invited tasks, and remembers when you want quiet.</p></header>
             <div className={`agent-status${agentStatus.configured ? ' connected' : ''}`}>
               <Cpu />
               <span><strong>{agentStatus.configured ? 'NVIDIA agent ready' : 'Local intelligence active'}</strong><small>{agentStatus.configured ? agentStatus.model : 'Add a key to NVIDIA_API_KEY.txt, then restart the dev server.'}</small></span>
             </div>
             <div className="setting-block form-grid">
-              <label>Initiative
+              <label>Help level
                 <select name="brixy-initiative" value={preferences.initiative} onChange={(event) => patch({ initiative: event.target.value as Preferences['initiative'] })}>
-                  <option value="off">Off</option><option value="low">Low</option><option value="standard">Standard</option>
+                  <option value="off">Off</option><option value="low">Quiet</option><option value="standard">Helpful</option>
                 </select>
               </label>
               <label>Tone

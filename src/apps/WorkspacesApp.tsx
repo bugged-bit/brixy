@@ -68,7 +68,12 @@ export function WorkspacesApp() {
               ))}
             </div>
             <footer>
-              <button type="button" className="text-action" onClick={() => dispatchWorldAction({ type: 'workspace.launch', workspaceId: workspace.id })}><ArrowSquareOut />Launch</button>
+              <button
+                type="button"
+                className="text-action"
+                data-brixy-target={workspace.id === 'workspace-late-shift' ? 'workspaces.launch' : undefined}
+                onClick={() => dispatchWorldAction({ type: 'workspace.launch', workspaceId: workspace.id })}
+              ><ArrowSquareOut />Launch</button>
               {deleteId === workspace.id ? (
                 <span className="workspace-delete-confirm">
                   <strong>Delete?</strong>

@@ -23,9 +23,9 @@ function BootScreen({ onFinish }: { onFinish: () => void }) {
       onFinish()
       return
     }
-    const skipTimer = globalThis.setTimeout(() => setCanSkip(true), bootedBefore ? 180 : 900)
-    const readyTimer = globalThis.setTimeout(() => setReady(true), bootedBefore ? 1_250 : 4_000)
-    const finishTimer = globalThis.setTimeout(onFinish, bootedBefore ? 2_200 : 5_200)
+    const skipTimer = globalThis.setTimeout(() => setCanSkip(true), bootedBefore ? 80 : 600)
+    const readyTimer = globalThis.setTimeout(() => setReady(true), bootedBefore ? 650 : 1_750)
+    const finishTimer = globalThis.setTimeout(onFinish, bootedBefore ? 1_150 : 2_600)
     const skipWithKeyboard = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape' || event.key === 'Enter') onFinish()
     }
@@ -58,8 +58,8 @@ function BootScreen({ onFinish }: { onFinish: () => void }) {
           <strong>FOGDECK</strong>
           <span>{bootedBefore ? 'WELCOME BACK' : 'A LOCAL DESKTOP'}</span>
         </motion.span>
-        <span className="boot-progress" aria-hidden="true"><motion.i initial={{ scaleX: 0 }} animate={{ scaleX: ready ? 1 : 0.82 }} transition={{ duration: bootedBefore ? 1.2 : 4, ease: [0.22, 0.8, 0.2, 1] }} /></span>
-        <motion.span className="boot-resident" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: bootedBefore ? 0.55 : 2.5, type: 'spring', stiffness: 260, damping: 23 }}>
+        <span className="boot-progress" aria-hidden="true"><motion.i initial={{ scaleX: 0 }} animate={{ scaleX: ready ? 1 : 0.82 }} transition={{ duration: bootedBefore ? 0.62 : 1.72, ease: [0.22, 0.8, 0.2, 1] }} /></span>
+        <motion.span className="boot-resident" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: bootedBefore ? 0.35 : 1.15, type: 'spring', stiffness: 260, damping: 23 }}>
           <BrixyMark state="booting" decorative size={58} /><span><strong>BRIXY</strong><small>{ready ? 'READY TO ROAM' : 'WAKING UP'}</small></span>
         </motion.span>
       </span>

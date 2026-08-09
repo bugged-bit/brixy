@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import { handleAssistantCommand } from './assistant'
+import { GUIDE_TARGET_IDS, GUIDE_TARGETS_BY_ID, localGuidePlan } from './guides'
 import { useFilesStore } from './stores/files'
 import { useSystemStore } from './stores/system'
 import { useWindowsStore } from './stores/windows'
+import type { GuideId, GuidePlan } from './types'
 
 export interface ConversationTurn {
   role: 'user' | 'assistant'
@@ -43,6 +45,16 @@ const planSchema = z.object({
 const directReplySchema = z.object({
   kind: z.literal('reply'),
   reply: z.string().min(1),
+  model: z.string(),
+})
+
+const guidePlanSchema = z.object({
+  kind: z.literal('guide'),
+  guideId: z.enum(['downloads-cleanup', 'notes-basics', 'workspace-setup']),
+  steps: z.array(z.object({
+    targetId: z.enum(GUIDE_TARGET_IDS),
+    instruction: z.string().min(1).max(180),
+  })).min(1).max(4),
   model: z.string(),
 })
 
@@ -252,12 +264,52 @@ export async function observeBrixy(eventType: string, onDelta?: (reply: string) 
   }
 }
 
-export async function getAgentStatus(): Promise<{ configured: boolean; model: string }> {
+export async function planGuide(guideId: GuideId): Promise<GuidePlan> {
+  const controller = new AbortController()
+  const timeout = globalThis.setTimeout(() => controller.abort(), 6_000)
   try {
-    const response = await fetch('/api/brixy', { headers: { Accept: 'application/json' } })
-    if (!response.ok) throw new Error('Unavailable')
-    return z.object({ configured: z.boolean(), model: z.string() }).parse(await response.json())
+    const status = await getAgentStatus()
+    if (!status.configured) return localGuidePlan(guideId)
+    const response = await post({
+      mode: 'guide',
+      guideId,
+      availableTargets: GUIDE_TARGETS_BY_ID[guideId],
+      completedDiscoveries: useSystemStore.getState().discoveries,
+    }, controller.signal)
+    if (!response.ok) throw new Error('Guide planner unavailable')
+    const planned = guidePlanSchema.parse(await response.json())
+    if (planned.guideId !== guideId) throw new Error('Guide mismatch')
+    const allowed = new Set(GUIDE_TARGETS_BY_ID[guideId])
+    const steps = planned.steps.filter((step) => allowed.has(step.targetId))
+    if (!steps.length || steps.length !== planned.steps.length) throw new Error('Guide has unavailable steps')
+    return {
+      kind: 'guide',
+      guideId,
+      steps,
+      source: 'nvidia',
+      model: planned.model,
+    }
   } catch {
-    return { configured: false, model: 'local rules' }
+    return localGuidePlan(guideId)
+  } finally {
+    globalThis.clearTimeout(timeout)
   }
+}
+
+let agentStatusPromise: Promise<{ configured: boolean; model: string }> | undefined
+
+export async function getAgentStatus(): Promise<{ configured: boolean; model: string }> {
+  agentStatusPromise ??= (async () => {
+    try {
+      const response = await fetch('/api/brixy', {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(2_500),
+      })
+      if (!response.ok) throw new Error('Unavailable')
+      return z.object({ configured: z.boolean(), model: z.string() }).parse(await response.json())
+    } catch {
+      return { configured: false, model: 'local rules' }
+    }
+  })()
+  return agentStatusPromise
 }

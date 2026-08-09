@@ -1,7 +1,7 @@
 {
   "name": "Fogdeck with BRIXY",
   "short_name": "Fogdeck",
-  "description": "A local-first browser desktop with BRIXY, its resident assistant.",
+  "description": "The classic desktop assistant rebuilt for today: contextual guidance, permissioned action, and undo.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -11,6 +11,8 @@
 
 .brixy-resident > * { pointer-events: auto; }
 
+.brixy-resident[data-anchor="guide"] { z-index: 1180; }
+
 .brixy-trigger {
   position: absolute;
   z-index: 3;
@@ -63,6 +65,11 @@
   position: relative;
   z-index: 2;
   margin-top: -2px;
+}
+
+.brixy-trigger[data-state="guiding"] {
+  border-color: color-mix(in srgb, var(--amber) 72%, var(--line));
+  box-shadow: 0 19px 42px rgb(17 48 51 / 34%), 0 0 0 3px var(--amber-soft), inset 0 1px rgb(255 255 255 / 12%);
 }
 
 .brixy-trigger-label {
@@ -130,6 +137,9 @@
   filter: drop-shadow(0 8px 9px rgb(19 64 67 / 32%));
 }
 
+.brixy-mark.state-guiding .signal-aperture,
+.brixy-mark.state-guiding .signal-tick { fill: var(--amber-bright); stroke: var(--amber-bright); opacity: 1; }
+
 .brixy-tether {
   position: absolute;
   z-index: 1;
@@ -146,6 +156,63 @@
 .brixy-resident[data-anchor="window"][data-side="left"] .brixy-tether { right: auto; left: -18px; transform: rotate(-7deg); }
 .brixy-resident[data-anchor="window"][data-side="right"] .brixy-tether { right: -18px; left: auto; transform: rotate(7deg); }
 .brixy-resident[data-anchor="desktop"] .brixy-tether { display: none; }
+.brixy-resident[data-anchor="guide"] .brixy-tether { border-color: var(--amber); opacity: 1; }
+
+.brixy-guide-spotlight {
+  position: fixed;
+  z-index: 1160;
+  pointer-events: none;
+  border: 2px solid var(--amber-bright);
+  border-radius: 9px;
+  box-shadow: 0 0 0 999vmax rgb(5 12 13 / 56%), 0 0 0 4px var(--amber-soft), 0 0 28px color-mix(in srgb, var(--amber) 58%, transparent);
+  transform-origin: center;
+}
+
+.brixy-guide-spotlight::after {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--amber-bright);
+  background: var(--panel);
+  content: "";
+  transform: rotate(45deg);
+}
+
+.brixy-guide-spotlight[data-placement="below"]::after { bottom: -17px; left: 20px; border-right: 0; border-bottom: 0; }
+.brixy-guide-spotlight[data-placement="above"]::after { top: -17px; right: 20px; border-top: 0; border-left: 0; }
+
+.brixy-guide-copy {
+  position: absolute;
+  display: grid;
+  width: min(290px, calc(100vw - 32px));
+  gap: 6px;
+  padding: 10px 12px 11px;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 98%, transparent);
+  box-shadow: 0 16px 38px rgb(8 34 36 / 32%);
+}
+
+.brixy-guide-spotlight[data-placement="below"] .brixy-guide-copy { top: calc(100% + 12px); left: -2px; }
+.brixy-guide-spotlight[data-placement="above"] .brixy-guide-copy { right: -2px; bottom: calc(100% + 12px); }
+
+.brixy-guide-index {
+  color: var(--amber);
+  font: 700 7px "IBM Plex Mono", monospace;
+  letter-spacing: .13em;
+}
+
+.brixy-guide-copy strong {
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.38;
+}
+
+.brixy-guide-copy > small:last-child {
+  color: var(--faint);
+  font: 7px "IBM Plex Mono", monospace;
+}
 
 .brixy-nudge {
   position: absolute;
@@ -426,8 +493,30 @@
 
 .reduce-motion .brixy-resident,
 .reduce-motion .brixy-mark,
-.reduce-motion .brixy-context-actions button { transition: none; animation: none; }
+.reduce-motion .brixy-context-actions button,
+.reduce-motion .brixy-guide-spotlight { transition: none; animation: none; }
+
+.explorer-actions .assistant-action {
+  color: color-mix(in srgb, var(--amber) 84%, var(--text));
+  border-color: color-mix(in srgb, var(--amber) 34%, var(--line));
+  background: var(--amber-soft);
+}
+
+.explorer-actions .assistant-action:hover,
+.explorer-actions .assistant-action:focus-visible { border-color: var(--amber); background: color-mix(in srgb, var(--amber-soft) 78%, var(--panel-2)); }
 
 @media (prefers-reduced-transparency: reduce) {
   .brixy-trigger { background: #191f20; backdrop-filter: none; }
+  .brixy-context-card,
+  .brixy-nudge { background: var(--panel); backdrop-filter: none; }
+}
+
+@media (prefers-contrast: more) {
+  .brixy-trigger,
+  .brixy-context-card,
+  .brixy-nudge,
+  .brixy-guide-spotlight { border-color: currentColor; }
+  .brixy-context-card,
+  .brixy-nudge,
+  .brixy-guide-copy { background: var(--panel); }
 }

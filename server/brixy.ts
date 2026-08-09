@@ -18,6 +18,19 @@ const TOOL_ACTIONS = [
 
 type ToolAction = (typeof TOOL_ACTIONS)[number]
 
+const GUIDE_TARGETS = {
+  'downloads-cleanup': [
+    'desktop.downloads',
+    'explorer.ask-brixy',
+    'cleanup.exclude',
+    'cleanup.apply',
+  ],
+  'notes-basics': ['dock.notes', 'notes.new', 'notes.editor'],
+  'workspace-setup': ['dock.workspaces', 'workspaces.launch'],
+} as const
+
+type GuideId = keyof typeof GUIDE_TARGETS
+
 interface SafeTurn {
   role: 'user' | 'assistant'
   content: string
@@ -79,6 +92,10 @@ function safeToolResults(value: unknown): ToolResult[] {
       message: typeof candidate.message === 'string' ? candidate.message.slice(0, 500) : 'No result returned.',
     }]
   })
+}
+
+function safeGuideId(value: unknown): GuideId | undefined {
+  return typeof value === 'string' && value in GUIDE_TARGETS ? value as GuideId : undefined
 }
 
 function systemPrompt(body: Record<string, unknown>, context: Record<string, unknown>): string {
@@ -293,11 +310,84 @@ async function planOperations(
   })
 }
 
+async function planGuide(
+  apiKey: string,
+  system: string,
+  guideId: GuideId,
+): Promise<Response> {
+  const allowedTargets = [...GUIDE_TARGETS[guideId]]
+  const guideTool = [{
+    type: 'function',
+    function: {
+      name: 'plan_fogdeck_guide',
+      description: 'Plan a short teaching route through real, safe Fogdeck controls.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          steps: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 4,
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                targetId: { type: 'string', enum: allowedTargets },
+                instruction: { type: 'string', maxLength: 180 },
+              },
+              required: ['targetId', 'instruction'],
+            },
+          },
+        },
+        required: ['steps'],
+      },
+    },
+  }]
+  const upstream = await nvidiaFetch(apiKey, {
+    messages: [
+      {
+        role: 'system',
+        content: `${system}\nYou are planning one optional, non-blocking lesson. Call plan_fogdeck_guide exactly once. Use only the supplied controls, preserve their natural order, write one calm sentence per step, and never claim a click or state change already happened.`,
+      },
+      {
+        role: 'user',
+        content: `Plan the ${guideId} lesson using these safe control identifiers: ${allowedTargets.join(', ')}.`,
+      },
+    ],
+    tools: guideTool,
+    tool_choice: { type: 'function', function: { name: 'plan_fogdeck_guide' } },
+    max_tokens: 1_024,
+    reasoning_budget: 256,
+    chat_template_kwargs: { enable_thinking: true, low_effort: true },
+    stream: false,
+  }, 5_000)
+  if (!upstream.ok) return json(502, { error: `NVIDIA request failed with ${upstream.status}.` })
+  const data = await upstream.json() as {
+    choices?: Array<{ message?: { tool_calls?: Array<{ function?: { name?: string; arguments?: string } }> } }>
+  }
+  const call = data.choices?.[0]?.message?.tool_calls?.find((item) => item.function?.name === 'plan_fogdeck_guide')
+  if (!call?.function?.arguments) return json(502, { error: 'NVIDIA returned no guide plan.' })
+  try {
+    const parsed = JSON.parse(call.function.arguments) as { steps?: Array<{ targetId?: unknown; instruction?: unknown }> }
+    const allowed = new Set<string>(allowedTargets)
+    const steps = (parsed.steps ?? []).slice(0, 4).flatMap((step) => {
+      if (typeof step.targetId !== 'string' || !allowed.has(step.targetId)) return []
+      if (typeof step.instruction !== 'string' || !step.instruction.trim()) return []
+      return [{ targetId: step.targetId, instruction: step.instruction.trim().slice(0, 180) }]
+    })
+    if (!steps.length) return json(502, { error: 'NVIDIA returned no safe guide steps.' })
+    return json(200, { kind: 'guide', guideId, steps, model: NVIDIA_MODEL })
+  } catch {
+    return json(502, { error: 'NVIDIA returned an invalid guide plan.' })
+  }
+}
+
 export async function createBrixyResponse(rawBody: unknown, apiKey: string | undefined): Promise<Response> {
   if (!apiKey) return json(503, { error: 'NVIDIA_API_KEY is not configured.' })
   if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) return json(400, { error: 'Invalid request.' })
   const body = rawBody as Record<string, unknown>
-  const mode = body.mode === 'operation' || body.mode === 'reflect' || body.mode === 'observe'
+  const mode = body.mode === 'operation' || body.mode === 'reflect' || body.mode === 'observe' || body.mode === 'guide'
     ? body.mode
     : 'conversation'
   const input = typeof body.input === 'string' ? body.input.trim().slice(0, 4_000) : ''
@@ -306,6 +396,12 @@ export async function createBrixyResponse(rawBody: unknown, apiKey: string | und
   const system = systemPrompt(body, context)
 
   try {
+    if (mode === 'guide') {
+      const guideId = safeGuideId(body.guideId)
+      if (!guideId) return json(400, { error: 'A valid guide is required.' })
+      return await planGuide(apiKey, system, guideId)
+    }
+
     if (mode === 'operation') {
       if (!input) return json(400, { error: 'A message is required.' })
       return await planOperations(apiKey, system, history, input, safeToolResults(body.results))

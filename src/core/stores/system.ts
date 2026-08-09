@@ -7,6 +7,7 @@ import type {
   AssistantProposal,
   AssistantState,
   FirstRunState,
+  GuideSession,
   Notification,
   Preferences,
   Workspace,
@@ -23,6 +24,7 @@ interface SystemState {
   discoveries: string[]
   bootedBefore: boolean
   firstRun: FirstRunState
+  guideSession?: GuideSession
   assistantVisible: boolean
   assistantState: AssistantState
   assistantMessage: string
@@ -47,6 +49,7 @@ interface SystemState {
   discover: (id: string) => void
   markBooted: () => void
   setFirstRun: (firstRun: FirstRunState) => void
+  setGuideSession: (guideSession?: GuideSession) => void
   hydrate: (state: Partial<SystemState>) => void
   reset: () => void
 }
@@ -61,6 +64,7 @@ export const useSystemStore = create<SystemState>((set) => ({
   discoveries: [],
   bootedBefore: false,
   firstRun: { stage: 'new' },
+  guideSession: undefined,
   assistantVisible: true,
   assistantState: 'idle',
   assistantMessage: 'I’m nearby. Point me at the fiddly bit.',
@@ -103,6 +107,7 @@ export const useSystemStore = create<SystemState>((set) => ({
   })),
   markBooted: () => set({ bootedBefore: true }),
   setFirstRun: (firstRun) => set({ firstRun }),
+  setGuideSession: (guideSession) => set({ guideSession }),
   hydrate: (state) => set(state),
   reset: () => set({
     preferences: structuredClone(defaultPreferences),
@@ -114,6 +119,7 @@ export const useSystemStore = create<SystemState>((set) => ({
     discoveries: [],
     bootedBefore: false,
     firstRun: { stage: 'new' },
+    guideSession: undefined,
     assistantVisible: true,
     assistantState: 'idle',
     assistantMessage: 'I’m nearby. Point me at the fiddly bit.',

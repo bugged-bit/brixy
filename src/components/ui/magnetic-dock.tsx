@@ -7,6 +7,7 @@ export interface DockItem {
   icon: ReactNode
   active?: boolean
   badge?: number
+  guideTarget?: string
   onClick: () => void
 }
 
@@ -50,6 +51,7 @@ function MagneticDockItem({ item, pointerX, launcher = false }: {
         style={{ scale, y }}
         whileTap={reduceMotion ? undefined : { scale: 0.9 }}
         aria-label={item.label}
+        data-brixy-target={item.guideTarget}
         onClick={item.onClick}
         onFocus={() => setLabelVisible(true)}
         onBlur={() => setLabelVisible(false)}

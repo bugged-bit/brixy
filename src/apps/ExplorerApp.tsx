@@ -13,12 +13,14 @@ import {
   House,
   MagnifyingGlass,
   PencilSimple,
+  Sparkle,
   Trash,
   UploadSimple,
   X,
 } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { childrenOf, getPath, searchNodes } from '../core/filesystem'
+import { handleAssistantCommand } from '../core/assistant'
 import { dispatchWorldAction, openApp, recordEvent, viewFolder } from '../core/runtime'
 import { IDS } from '../core/seed'
 import { useFilesStore } from '../core/stores/files'
@@ -144,6 +146,14 @@ export function ExplorerApp({ window }: { window: WindowRecord }) {
         </label>
       </div>
       <div className="explorer-actions">
+        {currentFolderId === IDS.downloads && (
+          <button
+            type="button"
+            className="assistant-action"
+            data-brixy-target="explorer.ask-brixy"
+            onClick={() => handleAssistantCommand('clean Downloads')}
+          ><Sparkle weight="duotone" />Ask BRIXY to tidy</button>
+        )}
         <button type="button" onClick={() => setCreating(true)}><FolderPlus />New folder</button>
         <button
           type="button"

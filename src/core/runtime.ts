@@ -80,10 +80,6 @@ export function undoLast(): Result<string> {
     .filter((notification) => notification.body.includes('Undo remains available'))
     .forEach((notification) => system.dismissNotification(notification.id))
   system.setAssistant('success', `Undid ${entry.label.toLowerCase()}.`)
-  if (system.firstRun.stage === 'undo') {
-    system.setFirstRun({ stage: 'workspace' })
-    system.setAssistant('observing', 'Clean again. What should this desk help you do next?')
-  }
   system.notify('Undo complete', `${entry.label} was reverted.`)
   scheduleSave()
   return { ok: true, value: entry.label }
@@ -106,6 +102,7 @@ export function currentSnapshot(): WorldSnapshotV1 {
     discoveries: system.discoveries,
     bootedBefore: system.bootedBefore,
     firstRun: system.firstRun,
+    assistantVisible: system.assistantVisible,
   }
 }
 
@@ -130,6 +127,7 @@ export function bootstrapWorld(): { recovered: boolean } {
     discoveries: snapshot.discoveries,
     bootedBefore: snapshot.bootedBefore,
     firstRun: snapshot.firstRun,
+    assistantVisible: snapshot.assistantVisible,
   })
   if (recovered) {
     useSystemStore.getState().notify(
@@ -164,7 +162,8 @@ export function dispatchWorldAction(action: WorldAction): Result<unknown> {
       )
       if (!created.ok) return errorResult(created.error)
       replaceNodesWithUndo(created.value.nodes, `Create ${created.value.node.name}`)
-      scheduleSave()
+      if (action.type === 'file.create') recordEvent({ type: 'file.created', nodeId: created.value.node.id })
+      else scheduleSave()
       return { ok: true, value: created.value.node }
     }
     case 'file.update': {
@@ -321,22 +320,10 @@ export function viewFolder(nodeId: string): void {
   if (node.hidden) useSystemStore.getState().discover('hidden-files')
   if (nodeId === IDS.downloads && useSystemStore.getState().preferences.initiative !== 'off') {
     const system = useSystemStore.getState()
-    const isFirstRunDownload = system.firstRun.stage === 'downloads'
-    if (isFirstRunDownload) {
-      const safeMoveCount = buildCleanupProposal().moves?.length ?? 0
-      system.setFirstRun({ stage: 'cleanup' })
-      system.setAssistant(
-        'observing',
-        safeMoveCount > 0
-          ? `There it is. I found ${safeMoveCount} safe move${safeMoveCount === 1 ? '' : 's'} and left the suspicious twins alone.`
-          : 'There it is. Nothing has a safe automatic destination, so I will leave it alone.',
-      )
-      scheduleSave()
-    }
     const alreadyCommented = system.events
       .filter((item) => item.type === 'folder.viewed' && item.nodeId === IDS.downloads)
       .length > 1
-    if (!alreadyCommented && !isFirstRunDownload) {
+    if (!alreadyCommented && system.firstRun.stage !== 'offered') {
       system.setAssistant('observing', 'Fourteen files, three naming conventions, zero adult supervision.')
     }
   }
@@ -397,17 +384,12 @@ export function applyCleanup(proposal: AssistantProposal): Result<number> {
       ? `Moved ${movedCount} item${movedCount === 1 ? '' : 's'}.${skippedCount > 0 ? ` ${skippedCount} stale move${skippedCount === 1 ? ' was' : 's were'} skipped.` : ' Ambiguous files stayed put.'}`
       : 'Nothing moved. The proposal was stale or no moves were enabled.',
   )
-  if (system.firstRun.stage === 'cleanup' || system.firstRun.stage === 'downloads') {
-    system.setFirstRun({ stage: movedCount > 0 ? 'undo' : 'workspace' })
-    system.setAssistant(
-      movedCount > 0 ? 'success' : 'observing',
-      movedCount > 0
-        ? 'Done. The safe files moved for real. Want to prove the escape hatch works?'
-        : 'Nothing moved, so there is nothing to undo. What should this desk help you do next?',
-    )
-  }
   if (movedCount > 0) {
-    system.notify('Cleanup complete', `${movedCount} item${movedCount === 1 ? '' : 's'} moved. Undo remains available.`)
+    system.notify(
+      'Cleanup complete',
+      `${movedCount} item${movedCount === 1 ? '' : 's'} moved. Undo remains available.`,
+      { label: 'Undo that move', command: 'undo' },
+    )
   } else {
     system.notify('Cleanup unchanged', 'No files moved. Review the folder and try again if needed.')
   }
@@ -433,7 +415,6 @@ export function approveAssistantMemory(proposal: AssistantProposal, summary: str
   system.addMemory(memory)
   system.setProposal(undefined)
   system.setAssistant('success', 'Saved. You can disable or delete it in Settings.')
-  if (system.firstRun.stage === 'memory') system.setFirstRun({ ...system.firstRun, stage: 'complete' })
   scheduleSave()
   return { ok: true, value: memory }
 }
@@ -462,9 +443,9 @@ export function saveCurrentWorkspace(name: string): Workspace {
   return workspace
 }
 
-export function setFirstRunStage(stage: FirstRunStage, choice?: 'create' | 'organize'): void {
+export function setFirstRunStage(stage: FirstRunStage): void {
   const system = useSystemStore.getState()
-  system.setFirstRun({ stage, choice: choice ?? system.firstRun.choice })
+  system.setFirstRun({ stage })
   scheduleSave()
 }
 
@@ -473,7 +454,7 @@ export function launchFirstRunWorkspace(choice: 'create' | 'organize'): Result<W
   const launched = dispatchWorldAction({ type: 'workspace.launch', workspaceId }) as Result<Workspace>
   if (!launched.ok) return launched
   const system = useSystemStore.getState()
-  system.setFirstRun({ stage: 'memory', choice })
+  system.setFirstRun({ stage: 'complete' })
   system.setAssistant(
     'observing',
     choice === 'create'
@@ -486,7 +467,7 @@ export function launchFirstRunWorkspace(choice: 'create' | 'organize'): Result<W
 
 export function offerFirstRunMemory(): void {
   const system = useSystemStore.getState()
-  const choice = system.firstRun.choice ?? 'create'
+  const choice = 'create'
   system.setProposal({
     id: makeId('proposal'),
     kind: 'memory',
