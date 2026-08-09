@@ -14,3 +14,6 @@ NVIDIA_API_KEY.txt
 Thumbs.db
 .agents/
 skills-lock.json
+
+.vercel
+.env*
