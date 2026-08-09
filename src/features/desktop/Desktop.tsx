@@ -46,6 +46,7 @@ export function Desktop() {
         {items.map(({ id, label, icon: Icon }) => (
           <button
             type="button"
+            data-brixy-target={id === IDS.downloads ? 'desktop.downloads' : undefined}
             className={`desktop-icon${selectedIds.includes(id) ? ' selected' : ''}`}
             key={id}
             onClick={(event) => {

@@ -6,6 +6,8 @@
 
 BRIXY runs inside Fogdeck's React client and uses the same action coordinator as every manual control and terminal command. The model boundary can suggest supported operations, but only the local runtime can validate, authorize, execute, persist, and undo them.
 
+Guide planning uses the same boundary with a smaller contract. The client sends only the active app, current folder, selected filenames and kinds, recent event types, completed discoveries, and currently mounted target IDs. NVIDIA may choose up to four IDs from a fixed registry; it cannot return selectors, commands, DOM text, or file contents. Unknown or unavailable targets are rejected, and a matching local plan takes over immediately on timeout or invalid output.
+
 ```text
 person → BRIXY → local router or NVIDIA planner
                          ↓
@@ -62,5 +64,9 @@ Set `NVIDIA_API_KEY` in the Vercel production environment to enable hosted conve
 - The virtual file system, windows, settings, memories, and undo history are stored locally in a versioned Zod-validated snapshot.
 - BRIXY can send recent conversation, app names, selected filenames, window state, event types, and approved memory summaries to NVIDIA.
 - Virtual file contents are not sent.
+- Notes guide requests never contain note contents.
+- Active guide sessions are session-only; only completed or dismissed lesson keys persist as discoveries.
+- A guide advances from verified store, proposal, or world-event state—not from spotlight clicks.
 - Model output cannot mutate state directly; every operation passes through the same capability and permission checks as local actions.
-- If the model endpoint is missing or unavailable, the local router remains usable.
+- “Do it for me” still uses the existing preview, permission, approval, and undo path.
+- If the model endpoint is missing or unavailable, the three core lessons use behaviorally equivalent local plans.

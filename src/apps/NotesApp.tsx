@@ -106,7 +106,7 @@ export function NotesApp({ window }: { window: WindowRecord }) {
       <aside className="notes-sidebar">
         <div className="notes-brand"><NotePencil weight="duotone" /><span><strong>NOTES</strong><small>{available.length} local files</small></span></div>
         <label className="search-box"><MagnifyingGlass /><span className="sr-only">Find a note</span><input name="note-search" autoComplete="off" placeholder="Find a note…" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-        <button type="button" className="new-note" onClick={createNote}><FilePlus />New note</button>
+        <button type="button" className="new-note" data-brixy-target="notes.new" onClick={createNote}><FilePlus />New note</button>
         <div className="notes-list">
           {available.map((note) => (
             <button type="button" className={note.id === editable?.id ? 'active' : ''} key={note.id} onClick={() => selectFile(note.id)}>
@@ -132,6 +132,7 @@ export function NotesApp({ window }: { window: WindowRecord }) {
               </div>
             </header>
             <textarea
+              data-brixy-target="notes.editor"
               name="note-content"
               autoComplete="off"
               aria-label={`Edit ${editable.name}`}

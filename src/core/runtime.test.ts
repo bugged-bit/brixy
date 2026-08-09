@@ -15,7 +15,6 @@ import {
   resizeWindow,
   toggleMaximizeWindow,
   undoLast,
-  viewFolder,
 } from './runtime'
 import { IDS } from './seed'
 import { useFilesStore } from './stores/files'
@@ -34,15 +33,16 @@ describe('world coordinator', () => {
   })
 
   it('applies cleanup as one undoable operation', () => {
-    useSystemStore.getState().setFirstRun({ stage: 'cleanup' })
+    useSystemStore.getState().setFirstRun({ stage: 'offered' })
     const proposal = buildCleanupProposal()
     expect(proposal.moves).toHaveLength(12)
     const cleaned = applyCleanup(proposal)
     expect(cleaned).toEqual({ ok: true, value: 12 })
-    expect(useSystemStore.getState().firstRun.stage).toBe('undo')
+    expect(useSystemStore.getState().firstRun.stage).toBe('offered')
     expect(childrenOf(useFilesStore.getState().nodes, IDS.downloads)).toHaveLength(2)
+    expect(useSystemStore.getState().notifications.at(-1)?.action).toEqual({ label: 'Undo that move', command: 'undo' })
     expect(undoLast().ok).toBe(true)
-    expect(useSystemStore.getState().firstRun.stage).toBe('workspace')
+    expect(useSystemStore.getState().firstRun.stage).toBe('offered')
     expect(childrenOf(useFilesStore.getState().nodes, IDS.downloads)).toHaveLength(14)
   })
 
@@ -61,9 +61,7 @@ describe('world coordinator', () => {
     const move = buildCleanupProposal().moves?.[0]
     if (!move) throw new Error('Seed cleanup move missing')
     expect(dispatchWorldAction({ type: 'node.move', nodeId: move.nodeId, targetFolderId: move.targetFolderId }).ok).toBe(true)
-    useSystemStore.getState().setFirstRun({ stage: 'downloads' })
-    viewFolder(IDS.downloads)
-    expect(useSystemStore.getState().assistantMessage).toContain('11 safe moves')
+    expect(buildCleanupProposal().summary).toContain('11 safe moves')
   })
 
   it('launches the deterministic Late Shift layout', () => {

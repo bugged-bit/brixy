@@ -98,6 +98,7 @@ export function Taskbar() {
         label: meta.label,
         icon: <Icon weight="duotone" />,
         active: windows.some((window) => window.appId === appId),
+        guideTarget: appId === 'notes' ? 'dock.notes' : appId === 'workspaces' ? 'dock.workspaces' : undefined,
         onClick: () => handleApp(appId),
       }
     }),

@@ -3,13 +3,14 @@ import type { AssistantState } from '../core/types'
 
 interface BrixyMarkProps {
   decorative?: boolean
+  reducedMotion?: boolean
   size?: number
-  state?: AssistantState | 'booting'
+  state?: AssistantState | 'booting' | 'guiding'
 }
 
-export function BrixyMark({ decorative = false, size = 56, state = 'idle' }: BrixyMarkProps) {
-  const reduceMotion = useReducedMotion()
-  const spread = state === 'working' ? 2.5 : state === 'observing' ? 1.2 : 0
+export function BrixyMark({ decorative = false, reducedMotion = false, size = 56, state = 'idle' }: BrixyMarkProps) {
+  const reduceMotion = useReducedMotion() || reducedMotion
+  const spread = state === 'working' ? 2.5 : state === 'guiding' ? 3.2 : state === 'observing' ? 1.2 : 0
   const thinking = state === 'thinking' || state === 'booting'
 
   return (
@@ -21,7 +22,11 @@ export function BrixyMark({ decorative = false, size = 56, state = 'idle' }: Bri
       role={decorative ? undefined : 'img'}
       aria-hidden={decorative || undefined}
       aria-label={decorative ? undefined : `BRIXY is ${state}`}
-      animate={thinking && !reduceMotion ? { rotate: [0, -2, 1.5, 0] } : { rotate: 0 }}
+      animate={!reduceMotion && thinking
+        ? { rotate: [0, -2, 1.5, 0] }
+        : !reduceMotion && state === 'guiding'
+          ? { rotate: -5, y: -2 }
+          : { rotate: 0, y: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 24, bounce: 0, repeat: thinking && !reduceMotion ? Infinity : 0, repeatDelay: 0.18 }}
     >
       <motion.g className="signal-vane signal-vane-nw" animate={{ x: -spread, y: -spread }}>

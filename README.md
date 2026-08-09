@@ -1,6 +1,14 @@
+```text
+ ____  ____  _____  ____   __
+| __ )|  _ \|_ _\ \/ /\ \ / /
+|  _ \| |_) || | \  /  \ V /
+| |_) |  _ < | | /  \   | |
+|____/|_| \_\___/_/\_\  |_|
+```
+
 <h1 align="center">BRIXY</h1>
 
-<p align="center"><strong>BRIXY is a context-aware resident assistant inside a nostalgic browser desktop. It plans with NVIDIA Nemotron, acts through permissioned local tools, previews changes, remembers approved patterns, survives offline, and can undo its work.</strong></p>
+<p align="center"><strong>BRIXY is the classic desktop assistant rebuilt for today. It follows your context, teaches through real controls, safely acts when invited, remembers what you have learned, and disappears when told.</strong></p>
 
 <p align="center">
   <a href="https://brixy-oc.vercel.app">Try BRIXY</a> ·
@@ -10,21 +18,21 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/banner-5x4.jpg" alt="BRIXY arranging a working Fogdeck desktop" width="100%" />
+  <img src="docs/assets/banner-5x4.jpg" alt="BRIXY guiding a real task inside Fogdeck" width="100%" />
 </p>
 
 ## The problem
 
-Most assistants live in a chat box beside the work. They can suggest what to do, but they rarely understand the state of the workspace, act through the same controls as the user, or make their changes easy to inspect and reverse.
+Clippy tried to make unfamiliar computers approachable, but it guessed, interrupted, and could not work with the interface it described. Modern assistants moved into chat boxes, where they still sit beside the work instead of helping inside it.
 
 ## The solution
 
-BRIXY lives inside Fogdeck, a persistent browser desktop where files, windows, apps, settings, workspaces, and activity all share one world. It notices useful context, offers a small next step, previews consequential changes, and acts only through Fogdeck's permissioned runtime.
+BRIXY lives inside Fogdeck, a working early-2000s-inspired browser desktop. It can point at the real control, do the task through the same permissioned runtime, or leave the user alone. Every lesson follows one calm choice: **Show me · Do it for me · Not now**.
 
-- **Contextual:** BRIXY reacts to the active window, selected files, and recent activity.
-- **Accountable:** cleanups and workspace changes use editable previews, explicit approval, ordered events, and bounded undo.
-- **Useful offline:** deterministic commands, permissions, persistence, and recovery do not depend on a model connection.
-- **Out of the way:** dismiss BRIXY and Fogdeck remains a complete desktop.
+- **Teaches in place:** BRIXY spotlights real controls and advances only after the real action succeeds.
+- **Acts safely:** consequential work uses editable previews, explicit permission, ordered events, and undo.
+- **Adapts without trapping:** completed and dismissed lessons stay remembered locally.
+- **Works offline:** bounded fallback guides cover the same three core lessons without a model connection.
 
 <p align="center">
   <img src="docs/assets/brixy-ascii.gif" alt="Animated ASCII portrait of BRIXY" width="300" />
@@ -32,32 +40,35 @@ BRIXY lives inside Fogdeck, a persistent browser desktop where files, windows, a
 
 ## NVIDIA integration
 
-With `NVIDIA_API_KEY` configured, BRIXY uses **`nvidia/nemotron-3-super-120b-a12b`** for streamed conversation and bounded operation planning. A same-origin Vercel function keeps the key server-side, validates and limits requests, and returns either natural-language output or a plan of at most three supported Fogdeck operations.
+With `NVIDIA_API_KEY` configured, BRIXY uses **`nvidia/nemotron-3-super-120b-a12b`** for streamed conversation, bounded operation planning, and live guide planning. The model may choose only from nine registered controls across three lessons; it never returns selectors or clicks arbitrary UI.
 
 The model proposes; Fogdeck decides. Local capability checks, permission prompts, editable previews, execution, event history, and undo remain authoritative. BRIXY sends filenames and non-content workspace context—not virtual file contents—and falls back cleanly to its local router when NVIDIA is unavailable.
 
 ## 90-second judge demo
 
-1. Open the [live demo](https://brixy-oc.vercel.app), choose **Power on**, then **Show me the useful bit**.
-2. Open **Downloads**. BRIXY identifies the mess and offers a cleanup without blocking exploration.
-3. Review the proposed moves, leave anything you want untouched, and approve the rest.
-4. Choose **Undo the cleanup** and watch the same world return to its prior state.
-5. Choose **Make something** or **Keep organizing** to arrange a working multi-window desk, then ask BRIXY to open Terminal or change a setting to see the permission boundary.
+1. Open the [live demo](https://brixy-oc.vercel.app), choose **Power on**, then **Guide me**.
+2. Choose **Show me**. BRIXY spotlights Downloads and waits for the real control.
+3. Ask BRIXY to tidy, exclude one proposed move, approve the rest, then use **Undo**.
+4. Let BRIXY guide you through a new locally autosaved note.
+5. Choose **Do it for me** for workspace setup, approve once, and watch the full Late Shift desk return.
+6. Dismiss BRIXY. Fogdeck keeps working, and BRIXY stays gone after reload.
+
+[Watch the 60-second product demo](docs/assets/brixy-demo.webm).
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/01-desktop-intro.jpg" alt="BRIXY greeting the user on the Fogdeck desktop" /></td>
-    <td width="50%"><img src="docs/assets/02-cleanup-review.jpg" alt="BRIXY cleanup preview with editable file moves" /></td>
+    <td width="50%"><img src="docs/assets/01-first-hello.jpg" alt="BRIXY offering Guide me and Let me explore on the Fogdeck desktop" /></td>
+    <td width="50%"><img src="docs/assets/04-cleanup-undo.jpg" alt="BRIXY spotlighting approval in an editable cleanup review" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Context first, interruption second.</sub></td>
-    <td align="center"><sub>Every consequential move is visible before it runs.</sub></td>
+    <td align="center"><sub>Help is opt-in from the first hello.</sub></td>
+    <td align="center"><sub>Every consequential move is editable, approved, and undoable.</sub></td>
   </tr>
 </table>
 
 ## Built for trust
 
-Fogdeck is not a static mockup. Explorer, Notes, Music, Terminal, Settings, Workspaces, and BRIXY operate on the same normalized file system, window manager, action coordinator, event stream, persistence layer, and undo history. Corrupt saved state is rejected safely, keyboard and reduced-motion paths are supported, and the NVIDIA boundary never bypasses local permissions.
+Fogdeck is not a static mockup. Explorer, Notes, Music, Terminal, Settings, Workspaces, and BRIXY share one filesystem, window manager, action coordinator, event stream, persistence layer, and undo history. The guide observes those real events, while model output stays bounded by local validation and permissions.
 
 **Stack:** React 19 · TypeScript · Zustand · Zod · Vite · NVIDIA Nemotron · Vercel
 

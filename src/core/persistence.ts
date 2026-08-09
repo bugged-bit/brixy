@@ -86,6 +86,7 @@ const eventSchema = z.discriminatedUnion('type', [
   eventBaseSchema.extend({ type: z.literal('app.closed'), appId: appIdSchema, windowId: z.string() }),
   eventBaseSchema.extend({ type: z.literal('window.moved'), windowId: z.string(), x: z.number(), y: z.number() }),
   eventBaseSchema.extend({ type: z.literal('file.opened'), nodeId: z.string() }),
+  eventBaseSchema.extend({ type: z.literal('file.created'), nodeId: z.string() }),
   eventBaseSchema.extend({ type: z.literal('file.changed'), nodeId: z.string() }),
   eventBaseSchema.extend({ type: z.literal('file.moved'), nodeId: z.string(), targetFolderId: z.string() }),
   eventBaseSchema.extend({ type: z.literal('folder.viewed'), nodeId: z.string() }),
@@ -155,9 +156,9 @@ const snapshotSchema = z.object({
   events: z.array(eventSchema),
   discoveries: z.array(z.string()),
   bootedBefore: z.boolean(),
+  assistantVisible: z.boolean().default(true),
   firstRun: z.object({
-    stage: z.enum(['new', 'offered', 'downloads', 'cleanup', 'undo', 'workspace', 'memory', 'complete', 'skipped']),
-    choice: z.enum(['create', 'organize']).optional(),
+    stage: z.enum(['new', 'offered', 'guiding', 'downloads', 'cleanup', 'undo', 'workspace', 'memory', 'complete', 'skipped']),
   }).optional(),
 })
 
@@ -169,6 +170,9 @@ export function loadSnapshot(): { snapshot: WorldSnapshotV1; recovered: boolean 
     if (!parsed.success) return { snapshot: createSeedSnapshot(), recovered: true }
     const snapshot = parsed.data
     snapshot.firstRun ??= { stage: snapshot.bootedBefore ? 'skipped' : 'new' }
+    if (['guiding', 'downloads', 'cleanup', 'undo', 'workspace', 'memory'].includes(snapshot.firstRun.stage)) {
+      snapshot.firstRun = { stage: 'offered' }
+    }
     return { snapshot: snapshot as WorldSnapshotV1, recovered: false }
   } catch {
     return { snapshot: createSeedSnapshot(), recovered: true }

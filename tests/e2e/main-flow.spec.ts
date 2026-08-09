@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-test('cleanup, undo, workspace, persistence and desktop accessibility', async ({ page }) => {
+test('guided cleanup, notes, workspace, dismissal and desktop accessibility', async ({ page }) => {
   test.setTimeout(120_000)
   const browserErrors: string[] = []
   page.on('console', (message) => {
@@ -20,33 +20,31 @@ test('cleanup, undo, workspace, persistence and desktop accessibility', async ({
     await expect(page.getByRole('button', { name: 'Enter fullscreen' })).toBeVisible()
   }
 
-  await page.getByRole('button', { name: 'Show me the useful bit' }).press('Enter')
+  await page.getByRole('button', { name: 'Guide me' }).press('Enter')
+  await page.getByRole('button', { name: 'Show me', exact: true }).click()
   await page.getByRole('button', { name: 'Downloads', exact: true }).dblclick()
-  await page.getByRole('button', { name: 'Open BRIXY', exact: true }).click()
-  await page.getByRole('button', { name: /^Review \d+ safe moves?$/ }).click()
-  await page.getByRole('checkbox', { name: 'FILE shopping maybe.txt Recovered' }).uncheck()
+  await page.getByRole('button', { name: 'Ask BRIXY to tidy' }).click()
+  await page.locator('[data-brixy-target="cleanup.exclude"]').uncheck()
   await page.getByRole('button', { name: 'Move 11 items' }).click()
   await expect(page.getByRole('region', { name: 'Downloads contents' }).getByRole('button')).toHaveCount(3)
-  await page.getByRole('button', { name: 'Undo the cleanup' }).click()
+  await page.getByRole('button', { name: 'Undo that move' }).click()
   await expect(page.getByRole('region', { name: 'Downloads contents' }).getByRole('button')).toHaveCount(14)
 
-  await page.getByRole('button', { name: 'Make something' }).click()
+  await page.getByRole('button', { name: 'Show me', exact: true }).click()
+  await page.getByRole('button', { name: 'Notes', exact: true }).click()
+  await page.getByRole('button', { name: 'New note' }).click()
+  await page.locator('[data-brixy-target="notes.editor"]').fill('BRIXY showed me where to write. Autosave handled the rest.')
+  await expect(page.getByText('SAVED LOCALLY')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Do it for me' }).click()
+  await page.getByRole('button', { name: 'Allow once' }).click()
   await expect(page.getByRole('region', { name: 'Notes window' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Music window' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Internal Browser window' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Explorer window' })).toBeVisible()
-  await page.getByRole('button', { name: 'Open BRIXY', exact: true }).click()
-  await page.getByRole('button', { name: 'Remember this setup' }).click()
-  await page.getByRole('button', { name: 'Approve memory' }).click()
+  await page.getByRole('button', { name: 'Dismiss BRIXY' }).click()
+  await expect(page.getByRole('button', { name: 'Open BRIXY' })).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Terminal', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Terminal window' })).toBeVisible()
-  await page.getByRole('textbox', { name: /guest@fogdeck/ }).fill('pwd')
-  await page.getByRole('textbox', { name: /guest@fogdeck/ }).press('Enter')
-  await expect(page.getByText('FOGDECK shell 1.0 / local system session')).toBeVisible()
-
-  await page.getByRole('button', { name: 'Workspaces', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Workspaces window' })).toBeVisible()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Settings window' })).toBeVisible()
   await page.getByRole('button', { name: 'Light', exact: true }).click()
@@ -58,7 +56,8 @@ test('cleanup, undo, workspace, persistence and desktop accessibility', async ({
   await page.getByRole('button', { name: 'Power on' }).click()
   await expect(page.getByRole('button', { name: 'Application index' })).toBeVisible()
   await expect(page.locator('.window-frame')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Show me the useful bit' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Guide me' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Open BRIXY' })).toHaveCount(0)
 
   const results = await new AxeBuilder({ page }).analyze()
   expect(results.violations).toEqual([])
@@ -71,7 +70,7 @@ test('BRIXY stays on-screen beside a laptop-sized window', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Power on' }).click()
   await expect(page.getByRole('button', { name: 'Application index' })).toBeVisible()
-  await page.getByRole('button', { name: 'Show me the useful bit' }).press('Enter')
+  await page.getByRole('button', { name: 'Let me explore' }).press('Enter')
   await page.getByRole('button', { name: 'Downloads', exact: true }).dblclick()
   await page.getByRole('button', { name: 'Open BRIXY', exact: true }).click()
 
